@@ -396,6 +396,140 @@
       display: none;
     }
 
+    /* --- Planilla Movilidad: Anexo III (FUERA de @media print para que html2pdf.js lo renderice igual) --- */
+    .anexo3-page {
+      width: 210mm;
+      height: 296mm;
+      box-sizing: border-box;
+      background: #fff;
+      color: #000;
+      font-family: Arial, Helvetica, sans-serif;
+      padding: 12mm 14mm 14mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+
+    .anexo3-header {
+      text-align: center;
+      font-size: 11pt;
+      line-height: 1.35;
+      margin-bottom: 10mm;
+    }
+
+    .anexo3-meta-wrap {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 5mm;
+      font-size: 10.5pt;
+    }
+
+    .anexo3-agente {
+      padding-bottom: 2px;
+    }
+
+    .anexo3-boxes {
+      border-collapse: collapse;
+    }
+
+    .anexo3-boxes td {
+      padding: 2px 6px;
+      font-size: 10pt;
+    }
+
+    .anexo3-boxes td.lbl {
+      text-align: right;
+      padding-right: 10px;
+    }
+
+    .anexo3-boxes td.val-box {
+      border: 1.5px solid #000;
+      width: 34mm;
+      height: 7mm;
+      text-align: center;
+    }
+
+    table.anexo3-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 9.5pt;
+    }
+
+    table.anexo3-table th,
+    table.anexo3-table td {
+      border: 1px solid #000;
+      padding: 2px 6px;
+      height: 6.4mm;
+      vertical-align: middle;
+    }
+
+    table.anexo3-table th {
+      text-align: center;
+      font-weight: normal;
+      font-size: 10pt;
+      height: 7.5mm;
+      border-top: 1.5px solid #000;
+      border-bottom: 1.5px solid #000;
+    }
+
+    table.anexo3-table td.imp {
+      text-align: right;
+      white-space: nowrap;
+      width: 34mm;
+    }
+
+    table.anexo3-table tr.total-anexo3 td {
+      height: 7.5mm;
+      font-size: 10pt;
+    }
+
+    table.anexo3-table td.total-empty {
+      border: none;
+    }
+
+    table.anexo3-table td.total-lbl-box {
+      text-align: center;
+      width: 58mm;
+      border: 1.5px solid #000;
+    }
+
+    table.anexo3-table td.total-val-box {
+      text-align: right;
+      border: 1.5px solid #000;
+      white-space: nowrap;
+    }
+
+    .anexo3-firmas {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 14mm;
+      padding: 0 12mm;
+    }
+
+    .anexo3-firma-box {
+      width: 66mm;
+    }
+
+    .anexo3-firma-title {
+      border: 1.5px solid #000;
+      border-bottom: none;
+      text-align: center;
+      font-size: 9.5pt;
+      padding: 2px 4px;
+    }
+
+    .anexo3-firma-area {
+      border: 1.5px solid #000;
+      height: 20mm;
+    }
+
+    .anexo3-firma-caption {
+      margin-top: 3px;
+      font-size: 10pt;
+      text-align: center;
+    }
+
     @media print {
       @page {
         size: A4 portrait;
@@ -691,136 +825,6 @@
 
       table.print-table tr.total-row td {
         font-size: 7.8pt;
-      }
-
-      /* --- Planilla Movilidad: Anexo III (Gastos sin comprobante) --- */
-      .anexo3-page {
-        font-family: Arial, Helvetica, sans-serif;
-        padding: 12mm 14mm 14mm;
-        height: 296mm;
-        display: flex;
-        flex-direction: column;
-        justify-content: flex-start;
-      }
-
-      .anexo3-header {
-        text-align: center;
-        font-size: 11pt;
-        line-height: 1.35;
-        margin-bottom: 10mm;
-      }
-
-      .anexo3-meta-wrap {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-end;
-        margin-bottom: 5mm;
-        font-size: 10.5pt;
-      }
-
-      .anexo3-agente {
-        padding-bottom: 2px;
-      }
-
-      .anexo3-boxes {
-        border-collapse: collapse;
-      }
-
-      .anexo3-boxes td {
-        padding: 2px 6px;
-        font-size: 10pt;
-      }
-
-      .anexo3-boxes td.lbl {
-        text-align: right;
-        padding-right: 10px;
-      }
-
-      .anexo3-boxes td.val-box {
-        border: 1.5px solid #000;
-        width: 34mm;
-        height: 7mm;
-        text-align: center;
-      }
-
-      table.anexo3-table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 9.5pt;
-      }
-
-      table.anexo3-table th,
-      table.anexo3-table td {
-        border: 1px solid #000;
-        padding: 2px 6px;
-        height: 6.4mm;
-        vertical-align: middle;
-      }
-
-      table.anexo3-table th {
-        text-align: center;
-        font-weight: normal;
-        font-size: 10pt;
-        height: 7.5mm;
-        border-top: 1.5px solid #000;
-        border-bottom: 1.5px solid #000;
-      }
-
-      table.anexo3-table td.imp {
-        text-align: right;
-        white-space: nowrap;
-        width: 34mm;
-      }
-
-      table.anexo3-table tr.total-anexo3 td {
-        height: 7.5mm;
-        font-size: 10pt;
-      }
-
-      table.anexo3-table td.total-empty {
-        border: none;
-      }
-
-      table.anexo3-table td.total-lbl-box {
-        text-align: center;
-        width: 58mm;
-        border: 1.5px solid #000;
-      }
-
-      table.anexo3-table td.total-val-box {
-        text-align: right;
-        border: 1.5px solid #000;
-        white-space: nowrap;
-      }
-
-      .anexo3-firmas {
-        display: flex;
-        justify-content: space-between;
-        margin-top: 14mm;
-        padding: 0 12mm;
-      }
-
-      .anexo3-firma-box {
-        width: 66mm;
-      }
-
-      .anexo3-firma-title {
-        border: 1.5px solid #000;
-        border-bottom: none;
-        text-align: center;
-        font-size: 9.5pt;
-        padding: 2px 4px;
-      }
-
-      .anexo3-firma-area {
-        border: 1.5px solid #000;
-        height: 20mm;
-      }
-
-      .anexo3-firma-caption {
-        margin-top: 3px;
-        font-size: 10pt;
-        text-align: center;
       }
     }
   </style>
@@ -1139,7 +1143,7 @@
 
   <!-- ==================== PLANILLA MOVILIDAD: ANEXO III (PDF) ==================== -->
   <div id="print-movilidad-area">
-    <div class="print-page anexo3-page">
+    <div class="anexo3-page">
       <div class="anexo3-header">
         ANEXO III - RESOLUCION DE RECTORADO Nº 827/2015<br>
         GASTOS SIN COMPROBANTE
@@ -1838,19 +1842,20 @@
       document.getElementById('pMovBody').innerHTML = filasHtml;
 
       const area = document.getElementById('print-movilidad-area');
+      const hoja = area.querySelector('.anexo3-page');
       const estiloAnterior = area.style.display;
       area.style.display = 'block';
 
       const opt = {
-        margin: [6, 6, 6, 6],
+        margin: 0,
         filename: nombreArchivo,
         image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true },
+        html2canvas: { scale: 2, useCORS: true, windowWidth: 794 },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
       };
 
       try {
-        const blob = await html2pdf().set(opt).from(area).outputPdf('blob');
+        const blob = await html2pdf().set(opt).from(hoja).outputPdf('blob');
         const archivo = new File([blob], nombreArchivo, { type: 'application/pdf' });
 
         if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
