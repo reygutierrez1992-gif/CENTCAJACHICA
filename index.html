@@ -361,7 +361,8 @@
     }
 
     /* ==================== VISTA DE IMPRESIÓN / PDF ==================== */
-    #print-area {
+    #print-area,
+    #print-movilidad-area {
       display: none;
     }
 
@@ -383,6 +384,14 @@
       }
 
       #print-area {
+        display: block !important;
+      }
+
+      body.printing-movilidad #print-area {
+        display: none !important;
+      }
+
+      body.printing-movilidad #print-movilidad-area {
         display: block !important;
       }
 
@@ -653,6 +662,136 @@
       table.print-table tr.total-row td {
         font-size: 7.8pt;
       }
+
+      /* --- Planilla Movilidad: Anexo III (Gastos sin comprobante) --- */
+      .anexo3-page {
+        font-family: Arial, Helvetica, sans-serif;
+        padding: 12mm 14mm 14mm;
+        height: 296mm;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+      }
+
+      .anexo3-header {
+        text-align: center;
+        font-size: 11pt;
+        line-height: 1.35;
+        margin-bottom: 10mm;
+      }
+
+      .anexo3-meta-wrap {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        margin-bottom: 5mm;
+        font-size: 10.5pt;
+      }
+
+      .anexo3-agente {
+        padding-bottom: 2px;
+      }
+
+      .anexo3-boxes {
+        border-collapse: collapse;
+      }
+
+      .anexo3-boxes td {
+        padding: 2px 6px;
+        font-size: 10pt;
+      }
+
+      .anexo3-boxes td.lbl {
+        text-align: right;
+        padding-right: 10px;
+      }
+
+      .anexo3-boxes td.val-box {
+        border: 1.5px solid #000;
+        width: 34mm;
+        height: 7mm;
+        text-align: center;
+      }
+
+      table.anexo3-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 9.5pt;
+      }
+
+      table.anexo3-table th,
+      table.anexo3-table td {
+        border: 1px solid #000;
+        padding: 2px 6px;
+        height: 6.4mm;
+        vertical-align: middle;
+      }
+
+      table.anexo3-table th {
+        text-align: center;
+        font-weight: normal;
+        font-size: 10pt;
+        height: 7.5mm;
+        border-top: 1.5px solid #000;
+        border-bottom: 1.5px solid #000;
+      }
+
+      table.anexo3-table td.imp {
+        text-align: right;
+        white-space: nowrap;
+        width: 34mm;
+      }
+
+      table.anexo3-table tr.total-anexo3 td {
+        height: 7.5mm;
+        font-size: 10pt;
+      }
+
+      table.anexo3-table td.total-empty {
+        border: none;
+      }
+
+      table.anexo3-table td.total-lbl-box {
+        text-align: center;
+        width: 58mm;
+        border: 1.5px solid #000;
+      }
+
+      table.anexo3-table td.total-val-box {
+        text-align: right;
+        border: 1.5px solid #000;
+        white-space: nowrap;
+      }
+
+      .anexo3-firmas {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 14mm;
+        padding: 0 12mm;
+      }
+
+      .anexo3-firma-box {
+        width: 66mm;
+      }
+
+      .anexo3-firma-title {
+        border: 1.5px solid #000;
+        border-bottom: none;
+        text-align: center;
+        font-size: 9.5pt;
+        padding: 2px 4px;
+      }
+
+      .anexo3-firma-area {
+        border: 1.5px solid #000;
+        height: 20mm;
+      }
+
+      .anexo3-firma-caption {
+        margin-top: 3px;
+        font-size: 10pt;
+        text-align: center;
+      }
     }
   </style>
 </head>
@@ -755,6 +894,9 @@
       <div class="mov-card">
         <h2>Cargar Movilidad</h2>
         <form id="movForm">
+          <label for="movAgente">Agente (se copia en la firma del agente)</label>
+          <input type="text" id="movAgente" placeholder="Escribí el nombre del agente" oninput="movSincronizarAgente()" />
+
           <label for="movFecha">Fecha</label>
           <input type="date" id="movFecha" required>
 
@@ -962,6 +1104,52 @@
         </thead>
         <tbody id="pSheetBody"></tbody>
       </table>
+    </div>
+  </div>
+
+  <!-- ==================== PLANILLA MOVILIDAD: ANEXO III (PDF) ==================== -->
+  <div id="print-movilidad-area">
+    <div class="print-page anexo3-page">
+      <div class="anexo3-header">
+        ANEXO III - RESOLUCION DE RECTORADO Nº 827/2015<br>
+        GASTOS SIN COMPROBANTE
+      </div>
+
+      <div class="anexo3-meta-wrap">
+        <div class="anexo3-agente">AGENTE: <span id="pMovAgente"></span></div>
+        <table class="anexo3-boxes">
+          <tr>
+            <td class="lbl">FECHA</td>
+            <td class="val-box" id="pMovFechaBox"></td>
+          </tr>
+          <tr>
+            <td class="lbl">LEGAJO</td>
+            <td class="val-box"></td>
+          </tr>
+        </table>
+      </div>
+
+      <table class="anexo3-table">
+        <thead>
+          <tr>
+            <th colspan="2">DETALLE</th>
+            <th style="width:34mm;">IMPORTE</th>
+          </tr>
+        </thead>
+        <tbody id="pMovBody"></tbody>
+      </table>
+
+      <div class="anexo3-firmas">
+        <div class="anexo3-firma-box">
+          <div class="anexo3-firma-title">FIRMA DEL AGENTE</div>
+          <div class="anexo3-firma-area"></div>
+          <div class="anexo3-firma-caption" id="pMovFirmaCaption">Nombre agente</div>
+        </div>
+        <div class="anexo3-firma-box">
+          <div class="anexo3-firma-title">AUTORIZACION</div>
+          <div class="anexo3-firma-area"></div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1312,7 +1500,36 @@
 
     /* ==================== LÓGICA MÓDULO MOVILIDAD ==================== */
     const MOV_STORAGE_KEY = 'movilidad_carga_v1';
+    const MOV_AGENTE_KEY = 'movilidad_agente_v1';
+    const MOV_MAX_FILAS_ANEXO3 = 24;
     const tieneGAS = (typeof google !== 'undefined' && google.script && google.script.run);
+
+    function movCargarAgente() {
+      try {
+        const guardado = localStorage.getItem(MOV_AGENTE_KEY) || '';
+        document.getElementById('movAgente').value = guardado;
+        movActualizarCamposAgente(guardado);
+      } catch (e) {
+        document.getElementById('movAgente').value = '';
+        movActualizarCamposAgente('');
+      }
+    }
+
+    function movActualizarCamposAgente(nombre) {
+      const limpio = String(nombre || '').trim();
+      document.getElementById('pMovAgente').textContent = limpio;
+      document.getElementById('pMovFirmaCaption').textContent = limpio || 'Nombre agente';
+    }
+
+    function movSincronizarAgente() {
+      const valor = document.getElementById('movAgente').value;
+      try {
+        localStorage.setItem(MOV_AGENTE_KEY, valor);
+      } catch (e) {}
+      movActualizarCamposAgente(valor);
+    }
+
+    movCargarAgente();
 
     function toggleMovilidad() {
       const cajaSec = document.getElementById('caja-chica-section');
@@ -1542,22 +1759,66 @@
           .exportarPdfYWhatsApp();
       } else {
         const data = movObtenerPreviaLocal();
+        if (data.items.length === 0) {
+          msg.style.color = '#c5221f';
+          msg.textContent = 'No hay traslados cargados para exportar.';
+          btn.textContent = 'Exportar PDF y enviar por WhatsApp';
+          movSetBotonesBloqueados(false);
+          return;
+        }
+
         const hoy = new Date();
-        const fechaTexto = String(hoy.getDate()).padStart(2, '0') + '-' + String(hoy.getMonth() + 1).padStart(2, '0') + '-' + hoy.getFullYear();
-        let texto = `Planilla de movilidad (${fechaTexto}):\n`;
+        const fechaArchivo = String(hoy.getDate()).padStart(2, '0') + '-' + String(hoy.getMonth() + 1).padStart(2, '0') + '-' + hoy.getFullYear();
+        const agente = document.getElementById('movAgente').value.trim();
+
+        movActualizarCamposAgente(agente);
+        document.getElementById('pMovFechaBox').textContent = '';
+
+        let filasHtml = '';
+        const totalFilas = Math.max(MOV_MAX_FILAS_ANEXO3, data.items.length);
+        for (let i = 0; i < totalFilas; i++) {
+          const it = data.items[i];
+          if (it) {
+            filasHtml += '<tr>' +
+              '<td colspan="2">' + escapeHtml(it.fecha + ' ' + it.descripcion) + '</td>' +
+              '<td class="imp">' + formatearMonedaExcel(it.importe) + '</td>' +
+            '</tr>';
+          } else {
+            filasHtml += '<tr>' +
+              '<td colspan="2">&nbsp;</td>' +
+              '<td class="imp"></td>' +
+            '</tr>';
+          }
+        }
+
+        filasHtml += '<tr class="total-anexo3">' +
+          '<td class="total-empty"></td>' +
+          '<td class="total-lbl-box">TOTAL</td>' +
+          '<td class="total-val-box">' + formatearMonedaExcel(data.total) + '</td>' +
+        '</tr>';
+
+        document.getElementById('pMovBody').innerHTML = filasHtml;
+
+        let texto = `Planilla de movilidad (${fechaArchivo}):\n`;
         data.items.forEach(it => {
           texto += `• ${it.fecha} ${it.descripcion}: ${movFormatearPesos(it.importe)}\n`;
         });
         texto += `\nTOTAL: ${movFormatearPesos(data.total)}`;
         const urlWhatsApp = 'https://wa.me/?text=' + encodeURIComponent(texto);
 
+        const tituloAnterior = document.title;
+        document.title = 'Planilla_Movilidad_' + fechaArchivo;
+        document.body.classList.add('printing-movilidad');
+        window.print();
+        document.body.classList.remove('printing-movilidad');
+        document.title = tituloAnterior;
+
         msg.style.color = '#137333';
-        msg.textContent = '✓ Listo para compartir por WhatsApp (en GitHub Pages no hay conexión directa a Drive).';
-        box.innerHTML = '<a href="' + urlWhatsApp + '" target="_blank">📲 Abrir WhatsApp</a>';
+        msg.textContent = '✓ PDF listo para guardar. También podés enviar el resumen por WhatsApp.';
+        box.innerHTML = '<a href="' + urlWhatsApp + '" target="_blank">📲 Enviar resumen por WhatsApp</a>';
         box.style.display = 'block';
         btn.textContent = 'Exportar PDF y enviar por WhatsApp';
         movSetBotonesBloqueados(false);
-        window.open(urlWhatsApp, '_blank');
       }
     });
   </script>
