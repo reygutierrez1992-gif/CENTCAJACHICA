@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rendición de Caja Chica — Auditoría Regional Tucumán</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <style>
     :root {
       --primary: #1a56db;
@@ -297,18 +298,47 @@
     }
 
     .mov-resultado-pdf {
-      margin-top: 12px;
+      margin-top: 14px;
       display: none;
       text-align: center;
       font-size: 14px;
     }
 
-    .mov-resultado-pdf a {
-      display: inline-block;
-      margin: 4px 6px;
-      color: #1a73e8;
+    .mov-resultado-acciones {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .mov-btn-preview {
+      display: block;
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 8px;
+      background: #e8f0fe;
+      color: #1967d2;
       font-weight: 600;
       text-decoration: none;
+      border: 1px solid #d2e3fc;
+      cursor: pointer;
+      box-sizing: border-box;
+      text-align: center;
+    }
+
+    .mov-btn-wa {
+      display: block;
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 8px;
+      background: #25D366;
+      color: #fff;
+      font-weight: 600;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      box-sizing: border-box;
+      text-align: center;
     }
 
     .mov-lista-previa {
@@ -913,7 +943,7 @@
 
           <button type="submit" id="movBtnGuardar" class="mov-btn-guardar">Guardar y ordenar</button>
           <button type="button" id="movBtnNuevo" class="mov-btn-nuevo">Nuevo (borrar planilla anterior)</button>
-          <button type="button" id="movBtnPdf" class="mov-btn-pdf">Exportar PDF y enviar por WhatsApp</button>
+          <button type="button" id="movBtnPdf" class="mov-btn-pdf">Generar PDF</button>
         </form>
         <div id="movMsg"></div>
         <div id="movResultadoPdf" class="mov-resultado-pdf"></div>
@@ -1728,6 +1758,132 @@
       }
     });
 
+    function movAbrirVistaPreviaAnexo3() {
+      const data = movObtenerPreviaLocal();
+      const hoy = new Date();
+      const fechaArchivo = String(hoy.getDate()).padStart(2, '0') + '-' + String(hoy.getMonth() + 1).padStart(2, '0') + '-' + hoy.getFullYear();
+      const agente = document.getElementById('movAgente').value.trim();
+
+      movActualizarCamposAgente(agente);
+      document.getElementById('pMovFechaBox').textContent = '';
+
+      let filasHtml = '';
+      const totalFilas = Math.max(MOV_MAX_FILAS_ANEXO3, data.items.length);
+      for (let i = 0; i < totalFilas; i++) {
+        const it = data.items[i];
+        if (it) {
+          filasHtml += '<tr>' +
+            '<td colspan="2">' + escapeHtml(it.fecha + ' ' + it.descripcion) + '</td>' +
+            '<td class="imp">' + formatearMonedaExcel(it.importe) + '</td>' +
+          '</tr>';
+        } else {
+          filasHtml += '<tr>' +
+            '<td colspan="2">&nbsp;</td>' +
+            '<td class="imp"></td>' +
+          '</tr>';
+        }
+      }
+
+      filasHtml += '<tr class="total-anexo3">' +
+        '<td class="total-empty"></td>' +
+        '<td class="total-lbl-box">TOTAL</td>' +
+        '<td class="total-val-box">' + formatearMonedaExcel(data.total) + '</td>' +
+      '</tr>';
+
+      document.getElementById('pMovBody').innerHTML = filasHtml;
+
+      const tituloAnterior = document.title;
+      document.title = 'Planilla_Movilidad_' + fechaArchivo;
+      document.body.classList.add('printing-movilidad');
+      window.print();
+      document.body.classList.remove('printing-movilidad');
+      document.title = tituloAnterior;
+    }
+
+    async function movCompartirPdfWhatsApp() {
+      const data = movObtenerPreviaLocal();
+      if (data.items.length === 0) {
+        alert('No hay traslados cargados para compartir.');
+        return;
+      }
+
+      const hoy = new Date();
+      const fechaArchivo = String(hoy.getDate()).padStart(2, '0') + '-' + String(hoy.getMonth() + 1).padStart(2, '0') + '-' + hoy.getFullYear();
+      const nombreArchivo = 'Planilla_Movilidad_' + fechaArchivo + '.pdf';
+      const agente = document.getElementById('movAgente').value.trim();
+
+      movActualizarCamposAgente(agente);
+      document.getElementById('pMovFechaBox').textContent = '';
+
+      let filasHtml = '';
+      const totalFilas = Math.max(MOV_MAX_FILAS_ANEXO3, data.items.length);
+      for (let i = 0; i < totalFilas; i++) {
+        const it = data.items[i];
+        if (it) {
+          filasHtml += '<tr>' +
+            '<td colspan="2">' + escapeHtml(it.fecha + ' ' + it.descripcion) + '</td>' +
+            '<td class="imp">' + formatearMonedaExcel(it.importe) + '</td>' +
+          '</tr>';
+        } else {
+          filasHtml += '<tr><td colspan="2">&nbsp;</td><td class="imp"></td></tr>';
+        }
+      }
+
+      filasHtml += '<tr class="total-anexo3">' +
+        '<td class="total-empty"></td>' +
+        '<td class="total-lbl-box">TOTAL</td>' +
+        '<td class="total-val-box">' + formatearMonedaExcel(data.total) + '</td>' +
+      '</tr>';
+
+      document.getElementById('pMovBody').innerHTML = filasHtml;
+
+      const area = document.getElementById('print-movilidad-area');
+      const estiloAnterior = area.style.display;
+      area.style.display = 'block';
+
+      const opt = {
+        margin: [6, 6, 6, 6],
+        filename: nombreArchivo,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+
+      try {
+        const blob = await html2pdf().set(opt).from(area).outputPdf('blob');
+        const archivo = new File([blob], nombreArchivo, { type: 'application/pdf' });
+
+        if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
+          await navigator.share({
+            files: [archivo],
+            title: nombreArchivo,
+            text: 'Planilla de movilidad (' + fechaArchivo + ')'
+          });
+        } else {
+          // Respaldo para PC o navegadores sin soporte de compartir archivos
+          const urlDescarga = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = urlDescarga;
+          a.download = nombreArchivo;
+          a.click();
+          URL.revokeObjectURL(urlDescarga);
+
+          let texto = `Planilla de movilidad (${fechaArchivo}):\n`;
+          data.items.forEach(it => {
+            texto += `• ${it.fecha} ${it.descripcion}: ${movFormatearPesos(it.importe)}\n`;
+          });
+          texto += `\nTOTAL: ${movFormatearPesos(data.total)}`;
+          window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank');
+        }
+      } catch (err) {
+        if (err && err.name !== 'AbortError') {
+          alert('No se pudo generar el PDF para compartir: ' + err.message);
+        }
+      } finally {
+        area.style.display = estiloAnterior || 'none';
+      }
+    }
+
     document.getElementById('movBtnPdf').addEventListener('click', function() {
       const btn = document.getElementById('movBtnPdf');
       const msg = document.getElementById('movMsg');
@@ -1741,19 +1897,20 @@
         google.script.run
           .withSuccessHandler(function(res) {
             msg.style.color = '#137333';
-            msg.textContent = '✓ PDF creado: ' + res.nombre;
+            msg.textContent = '✓ PDF generado: ' + res.nombre;
             box.innerHTML =
-              '<a href="' + res.whatsappUrl + '" target="_blank">📲 Abrir WhatsApp</a>' +
-              '<a href="' + res.pdfUrl + '" target="_blank">📄 Ver PDF</a>';
+              '<div class="mov-resultado-acciones">' +
+                '<a class="mov-btn-preview" href="' + res.pdfUrl + '" target="_blank">👁️ Vista previa PDF</a>' +
+                '<a class="mov-btn-wa" href="' + res.whatsappUrl + '" target="_blank">📲 Compartir por WhatsApp</a>' +
+              '</div>';
             box.style.display = 'block';
-            btn.textContent = 'Exportar PDF y enviar por WhatsApp';
+            btn.textContent = 'Generar PDF';
             movSetBotonesBloqueados(false);
-            window.open(res.whatsappUrl, '_blank');
           })
           .withFailureHandler(function(err) {
             msg.style.color = '#c5221f';
             msg.textContent = 'Error al generar PDF: ' + err.message;
-            btn.textContent = 'Exportar PDF y enviar por WhatsApp';
+            btn.textContent = 'Generar PDF';
             movSetBotonesBloqueados(false);
           })
           .exportarPdfYWhatsApp();
@@ -1762,62 +1919,23 @@
         if (data.items.length === 0) {
           msg.style.color = '#c5221f';
           msg.textContent = 'No hay traslados cargados para exportar.';
-          btn.textContent = 'Exportar PDF y enviar por WhatsApp';
+          btn.textContent = 'Generar PDF';
           movSetBotonesBloqueados(false);
           return;
         }
 
-        const hoy = new Date();
-        const fechaArchivo = String(hoy.getDate()).padStart(2, '0') + '-' + String(hoy.getMonth() + 1).padStart(2, '0') + '-' + hoy.getFullYear();
-        const agente = document.getElementById('movAgente').value.trim();
-
-        movActualizarCamposAgente(agente);
-        document.getElementById('pMovFechaBox').textContent = '';
-
-        let filasHtml = '';
-        const totalFilas = Math.max(MOV_MAX_FILAS_ANEXO3, data.items.length);
-        for (let i = 0; i < totalFilas; i++) {
-          const it = data.items[i];
-          if (it) {
-            filasHtml += '<tr>' +
-              '<td colspan="2">' + escapeHtml(it.fecha + ' ' + it.descripcion) + '</td>' +
-              '<td class="imp">' + formatearMonedaExcel(it.importe) + '</td>' +
-            '</tr>';
-          } else {
-            filasHtml += '<tr>' +
-              '<td colspan="2">&nbsp;</td>' +
-              '<td class="imp"></td>' +
-            '</tr>';
-          }
-        }
-
-        filasHtml += '<tr class="total-anexo3">' +
-          '<td class="total-empty"></td>' +
-          '<td class="total-lbl-box">TOTAL</td>' +
-          '<td class="total-val-box">' + formatearMonedaExcel(data.total) + '</td>' +
-        '</tr>';
-
-        document.getElementById('pMovBody').innerHTML = filasHtml;
-
-        let texto = `Planilla de movilidad (${fechaArchivo}):\n`;
-        data.items.forEach(it => {
-          texto += `• ${it.fecha} ${it.descripcion}: ${movFormatearPesos(it.importe)}\n`;
-        });
-        texto += `\nTOTAL: ${movFormatearPesos(data.total)}`;
-        const urlWhatsApp = 'https://wa.me/?text=' + encodeURIComponent(texto);
-
-        const tituloAnterior = document.title;
-        document.title = 'Planilla_Movilidad_' + fechaArchivo;
-        document.body.classList.add('printing-movilidad');
-        window.print();
-        document.body.classList.remove('printing-movilidad');
-        document.title = tituloAnterior;
+        // Abre el diálogo de impresión/PDF
+        movAbrirVistaPreviaAnexo3();
 
         msg.style.color = '#137333';
-        msg.textContent = '✓ PDF listo para guardar. También podés enviar el resumen por WhatsApp.';
-        box.innerHTML = '<a href="' + urlWhatsApp + '" target="_blank">📲 Enviar resumen por WhatsApp</a>';
+        msg.textContent = '✓ Planilla PDF generada.';
+        box.innerHTML =
+          '<div class="mov-resultado-acciones">' +
+            '<button type="button" class="mov-btn-preview" onclick="movAbrirVistaPreviaAnexo3()">👁️ Vista previa PDF</button>' +
+            '<button type="button" class="mov-btn-wa" onclick="movCompartirPdfWhatsApp()">📲 Compartir PDF por WhatsApp</button>' +
+          '</div>';
         box.style.display = 'block';
-        btn.textContent = 'Exportar PDF y enviar por WhatsApp';
+        btn.textContent = 'Generar PDF';
         movSetBotonesBloqueados(false);
       }
     });
