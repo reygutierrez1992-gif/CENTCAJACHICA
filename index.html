@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rendición de Caja Chica — Auditoría Regional Tucumán</title>
+  <style>
+    :root {
+      --primary: #1a56db;
+      --primary-hover: #1e429f;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --border: #d1d5db;
+      --text: #111827;
+      --muted: #4b5563;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .app-container {
+      max-width: 1050px;
+      margin: 24px auto;
+      padding: 0 16px 48px;
+    }
+
+    .header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .header-bar h1 {
+      margin: 0;
+      font-size: 1.4rem;
+    }
+
+    .header-bar p {
+      margin: 2px 0 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+    }
+
+    .grid-config {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="date"] {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.92rem;
+      background: #fff;
+    }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .stat-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .stat-box .label {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .stat-box .value {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .stat-box .value.negative { color: var(--danger); }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 6px;
+      padding: 9px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: background 0.15s;
+    }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-secondary { background: #e5e7eb; color: #111827; }
+    .btn-secondary:hover { background: #d1d5db; }
+
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { background: var(--danger-hover); }
+
+    .btn-small { padding: 5px 9px; font-size: 0.8rem; }
+
+    .table-wrap { overflow-x: auto; }
+
+    table.editor-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 700px;
+    }
+
+    table.editor-table th,
+    table.editor-table td {
+      border: 1px solid #e5e7eb;
+      padding: 6px;
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    table.editor-table th {
+      background: #f9fafb;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .badge-acta {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    /* ==================== VISTA DE IMPRESIÓN / PDF ==================== */
+    #print-area {
+      display: none;
+    }
+
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 18mm 16mm;
+      }
+
+      body {
+        background: #fff;
+        color: #000;
+      }
+
+      .app-container {
+        display: none !important;
+      }
+
+      #print-area {
+        display: block !important;
+      }
+
+      .print-page {
+        page-break-after: always;
+        font-family: Arial, Helvetica, sans-serif;
+        color: #000;
+        min-height: 250mm;
+        position: relative;
+      }
+
+      .print-page:last-child {
+        page-break-after: auto;
+      }
+
+      .caratula-box {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        min-height: 240mm;
+      }
+
+      .caratula-entidad {
+        font-size: 20pt;
+        font-weight: bold;
+        letter-spacing: 0.5px;
+        margin-bottom: 30px;
+      }
+
+      .caratula-sub {
+        font-size: 16pt;
+        font-weight: bold;
+        margin-bottom: 50px;
+      }
+
+      .caratula-titulo {
+        font-size: 15pt;
+        margin-bottom: 14px;
+      }
+
+      .caratula-periodo {
+        font-size: 17pt;
+        font-weight: bold;
+        margin: 16px 0 40px;
+      }
+
+      .caratula-importe {
+        font-size: 16pt;
+        font-weight: bold;
+        border: 1.5px solid #000;
+        padding: 10px 24px;
+      }
+
+      .doc-header-year {
+        text-align: center;
+        font-size: 10pt;
+        margin-bottom: 24px;
+      }
+
+      .doc-date {
+        text-align: right;
+        font-size: 11pt;
+        margin-bottom: 28px;
+      }
+
+      .doc-body {
+        font-size: 11.5pt;
+        line-height: 1.6;
+        text-align: justify;
+      }
+
+      .doc-body p {
+        margin: 0 0 14px;
+      }
+
+      .doc-title-center {
+        text-align: center;
+        font-weight: bold;
+        font-size: 14pt;
+        text-decoration: underline;
+        margin: 16px 0 22px;
+      }
+
+      .firma-bloque {
+        margin-top: 75px;
+        text-align: right;
+        font-size: 11pt;
+        line-height: 1.4;
+      }
+
+      .sheet-title {
+        font-size: 10.5pt;
+        font-weight: bold;
+        margin-bottom: 4px;
+      }
+
+      .sheet-meta {
+        font-size: 9.5pt;
+        margin-bottom: 12px;
+        line-height: 1.4;
+      }
+
+      table.print-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 8.5pt;
+      }
+
+      table.print-table th,
+      table.print-table td {
+        border: 1px solid #000;
+        padding: 5px 6px;
+        text-align: left;
+      }
+
+      table.print-table th {
+        background: #f0f0f0;
+        text-align: center;
+        font-weight: bold;
+      }
+
+      table.print-table td.num {
+        text-align: right;
+        white-space: nowrap;
+      }
+
+      table.print-table td.center {
+        text-align: center;
+      }
+
+      table.print-table tr.total-row td {
+        font-weight: bold;
+        background: #f9f9f9;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== INTERFAZ WEB ==================== -->
+  <div class="app-container">
+    <div class="header-bar">
+      <div>
+        <h1>Rendición de Caja Chica</h1>
+        <p>Auditoría Regional Tucumán — Todos los datos se guardan solo en tu navegador.</p>
+      </div>
+      <div class="actions" style="margin-top:0;">
+        <button class="btn-primary" onclick="generarPDF()">Generar / Descargar PDF</button>
+      </div>
+    </div>
+
+    <!-- Configuración -->
+    <div class="card">
+      <h2>1. Datos de la Rendición</h2>
+      <div class="grid-config">
+        <div>
+          <label for="nroCaja">Caja Chica Nº</label>
+          <input type="text" id="nroCaja" placeholder="Ej: 6" oninput="guardarYRecalcular()" />
+        </div>
+        <div>
+          <label for="periodo">Período (Carátula y Nota)</label>
+          <input type="text" id="periodo" placeholder="Ej: Noviembre - Diciembre / 2026" oninput="guardarYRecalcular()" />
+        </div>
+        <div>
+          <label for="fechaActa">Fecha del Acta</label>
+          <input type="text" id="fechaActa" placeholder="Ej: 4 de diciembre de 2026" oninput="guardarYRecalcular()" />
+        </div>
+        <div>
+          <label for="responsable">Responsable</label>
+          <input type="text" id="responsable" placeholder="Ej: Felipe Agustin Cruz" oninput="guardarYRecalcular()" />
+        </div>
+        <div>
+          <label for="montoAsignado">Monto Asignado ($)</label>
+          <input type="number" id="montoAsignado" step="0.01" oninput="guardarYRecalcular()" />
+        </div>
+        <div>
+          <label for="topeActa">Tope Acta Mayor ($)</label>
+          <input type="number" id="topeActa" step="0.01" oninput="guardarYRecalcular()" />
+        </div>
+      </div>
+
+      <div class="summary-strip">
+        <div class="stat-box">
+          <div class="label">(A) Total Gastado</div>
+          <div class="value" id="statTotal">$ 0,00</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">(B) Saldo en Caja</div>
+          <div class="value" id="statSaldo">$ 0,00</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">(A)+(B) Total Asignado</div>
+          <div class="value" id="statAsignado">$ 0,00</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Comprobantes en Acta (&gt; Tope)</div>
+          <div class="value" id="statActaCount">0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabla de Gastos -->
+    <div class="card">
+      <h2>2. Comprobantes y Gastos</h2>
+      <div class="actions" style="margin-bottom:12px; margin-top:0;">
+        <button class="btn-primary" onclick="agregarFila()">+ Agregar fila</button>
+        <button class="btn-secondary" onclick="ordenarPorFecha()">Ordenar por fecha</button>
+        <button class="btn-danger" onclick="nuevaCajaChica()">Nueva Caja Chica (Borrar datos)</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="editor-table">
+          <thead>
+            <tr>
+              <th style="width:70px;">Foja</th>
+              <th style="width:110px;">Nº Comp.</th>
+              <th style="width:140px;">Fecha</th>
+              <th>Detalle</th>
+              <th style="width:130px;">Importe ($)</th>
+              <th style="width:95px;">Acta</th>
+              <th style="width:65px;">Quitar</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyGastos"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DOCUMENTOS A IMPRIMIR (PDF) ==================== -->
+  <div id="print-area">
+    <!-- Página 1: Carátula -->
+    <div class="print-page">
+      <div class="caratula-box">
+        <div class="caratula-entidad">CENT<br>CONSULTORA EJECUTIVA<br>NACIONAL DEL TRANSPORTE</div>
+        <div class="caratula-sub">AUDITORÍA REGIONAL TUCUMÁN</div>
+        <div class="caratula-titulo">Rendición de Gastos de Funcionamiento<br>Correspondientes al mes de</div>
+        <div class="caratula-periodo" id="pCaratulaPeriodo"></div>
+        <div class="caratula-importe" id="pCaratulaTotal"></div>
+      </div>
+    </div>
+
+    <!-- Página 2: Nota -->
+    <div class="print-page">
+      <div class="doc-header-year">“2026 – AÑO DE LA GRANDEZA ARGENTINA”</div>
+      <div class="doc-body">
+        <p style="font-weight:bold; margin-bottom:24px;">
+          SEÑOR DIRECTOR DE LA CONSULTORA<br>
+          EJECUTIVA NACIONAL DEL TRANSPORTE - CENT
+        </p>
+        <p>
+          De acuerdo con las instrucciones recibidas, procedo a efectuar la rendición de gastos efectuados durante los meses de <strong id="pNotaPeriodo"></strong> para atender el funcionamiento de esta Auditoría Regional.
+        </p>
+        <p>
+          El total de las erogaciones alcanza la suma de <strong id="pNotaTotal"></strong>.-
+        </p>
+        <p>
+          Adjunto planilla detallando los gastos y comprobantes recibidos. Señalo que tanto las adquisiciones como los servicios prestados, han sido recepcionados y pagados por el suscrito, o a través de autorización dada, en todos los casos a entera conformidad.
+        </p>
+        <p>Sin otro particular saludo atentamente.</p>
+      </div>
+      <div class="firma-bloque">
+        <div style="font-weight:bold; margin-bottom:36px;">AUDITORÍA REGIONAL TUCUMÁN</div>
+        <div>...............................</div>
+        <div id="pNotaResponsable"></div>
+        <div>Auditoría Regional Tucumán</div>
+      </div>
+    </div>
+
+    <!-- Página 3: Acta Mayor -->
+    <div class="print-page">
+      <div class="doc-header-year">“2026 – AÑO DE LA GRANDEZA ARGENTINA”</div>
+      <div class="doc-date" id="pActaFecha"></div>
+      <div class="doc-title-center">ACTA</div>
+      <div class="doc-body">
+        <p id="pActaIntro"></p>
+        <div id="pActaLista" style="margin:16px 0 24px 12px;"></div>
+      </div>
+      <div class="firma-bloque">
+        <div>...............................</div>
+        <div id="pActaResponsable"></div>
+        <div>Auditoría Regional Tucumán</div>
+      </div>
+    </div>
+
+    <!-- Página 4: Planilla Anexo II -->
+    <div class="print-page">
+      <div class="sheet-title">ANEXO II - RESOLUCIÓN DE RECTORADO Nº 827/2015</div>
+      <div class="sheet-meta">
+        <strong>AUDITORÍA REGIONAL TUCUMÁN</strong><br>
+        RESPONSABLE: <span id="pSheetResponsable"></span><br>
+        <strong>CAJA CHICA Nº <span id="pSheetCaja"></span></strong><br>
+        ADELANTO: Fecha de cobro ………../……../………<br>
+        Fondo rotatorio - Fuente de financiamiento: 11/12
+      </div>
+      <table class="print-table">
+        <thead>
+          <tr>
+            <th style="width:45px;">FOJA</th>
+            <th style="width:90px;">Nº DE COMPROBANTE</th>
+            <th style="width:80px;">FECHA</th>
+            <th>DETALLE</th>
+            <th style="width:95px;">IMPORTE</th>
+            <th style="width:55px;">INCISO (1)</th>
+            <th style="width:65px;">PARTIDA PARCIAL (1)</th>
+            <th style="width:65px;">PARTIDA PPAL. (1)</th>
+          </tr>
+        </thead>
+        <tbody id="pSheetBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'caja_chica_web_v1';
+
+    const DEFAULT_STATE = {
+      nroCaja: '6',
+      periodo: 'Noviembre - Diciembre / 2026',
+      fechaActa: '4 de diciembre de 2026',
+      responsable: 'Felipe Agustin Cruz',
+      montoAsignado: 300000,
+      topeActa: 3000,
+      filas: [
+        { foja: '1', nroComp: '1', fecha: '2026-11-26', detalle: 'Estacionamiento aeropuerto', importe: 72000 }
+      ]
+    };
+
+    let state = cargarEstado();
+
+    function cargarEstado() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function guardarEstado() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function formatearMonedaAR(valor) {
+      const n = Number(valor) || 0;
+      const negativo = n < 0;
+      const abs = Math.abs(n).toFixed(2).split('.');
+      const enteros = abs[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      return (negativo ? '-$ ' : '$ ') + enteros + ',' + abs[1];
+    }
+
+    function formatearFechaAR(iso) {
+      if (!iso) return '';
+      const partes = iso.split('-');
+      if (partes.length !== 3) return iso;
+      return `${partes[2]}/${partes[1]}/${partes[0]}`;
+    }
+
+    function formatearDetalle(texto) {
+      if (!texto) return '';
+      let limpio = texto.trim();
+      limpio = limpio.charAt(0).toUpperCase() + limpio.slice(1);
+      if (!limpio.endsWith('.')) limpio += '.';
+      return limpio;
+    }
+
+    function entraEnActa(fila, tope) {
+      const nro = String(fila.nroComp || '').trim();
+      const detalle = String(fila.detalle || '').trim().toLowerCase();
+      const importe = parseFloat(fila.importe);
+      return nro !== '' && !detalle.includes('movilidad') && !isNaN(importe) && importe > tope;
+    }
+
+    function sincronizarInputsConfig() {
+      document.getElementById('nroCaja').value = state.nroCaja || '';
+      document.getElementById('periodo').value = state.periodo || '';
+      document.getElementById('fechaActa').value = state.fechaActa || '';
+      document.getElementById('responsable').value = state.responsable || '';
+      document.getElementById('montoAsignado').value = state.montoAsignado ?? 300000;
+      document.getElementById('topeActa').value = state.topeActa ?? 3000;
+    }
+
+    function leerConfigDesdeDOM() {
+      state.nroCaja = document.getElementById('nroCaja').value.trim();
+      state.periodo = document.getElementById('periodo').value.trim();
+      state.fechaActa = document.getElementById('fechaActa').value.trim();
+      state.responsable = document.getElementById('responsable').value.trim();
+      state.montoAsignado = parseFloat(document.getElementById('montoAsignado').value) || 0;
+      const topeRaw = parseFloat(document.getElementById('topeActa').value);
+      state.topeActa = !isNaN(topeRaw) && topeRaw >= 0 ? topeRaw : 3000;
+    }
+
+    function renderTabla() {
+      const tbody = document.getElementById('tbodyGastos');
+      tbody.innerHTML = '';
+
+      state.filas.forEach((fila, i) => {
+        const enActa = entraEnActa(fila, state.topeActa);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><input type="text" value="${escapeAttr(fila.foja)}" oninput="actualizarFila(${i}, 'foja', this.value)"></td>
+          <td><input type="text" value="${escapeAttr(fila.nroComp)}" oninput="actualizarFila(${i}, 'nroComp', this.value)"></td>
+          <td><input type="date" value="${escapeAttr(fila.fecha)}" oninput="actualizarFila(${i}, 'fecha', this.value)"></td>
+          <td><input type="text" value="${escapeAttr(fila.detalle)}" oninput="actualizarFila(${i}, 'detalle', this.value)"></td>
+          <td><input type="number" step="0.01" value="${fila.importe === '' ? '' : fila.importe}" oninput="actualizarFila(${i}, 'importe', this.value)"></td>
+          <td style="text-align:center;">${enActa ? '<span class="badge-acta">Sí (&gt; tope)</span>' : '—'}</td>
+          <td style="text-align:center;"><button class="btn-secondary btn-small" onclick="eliminarFila(${i})">✕</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      actualizarResumen();
+    }
+
+    function actualizarFila(index, campo, valor) {
+      state.filas[index][campo] = campo === 'importe' ? (valor === '' ? '' : parseFloat(valor)) : valor;
+      guardarEstado();
+      actualizarResumen();
+      // Actualizar solo la etiqueta de Acta de esa fila sin perder el foco
+      const rows = document.getElementById('tbodyGastos').rows;
+      if (rows[index]) {
+        const enActa = entraEnActa(state.filas[index], state.topeActa);
+        rows[index].cells[5].innerHTML = enActa ? '<span class="badge-acta">Sí (&gt; tope)</span>' : '—';
+      }
+    }
+
+    function agregarFila() {
+      state.filas.push({ foja: '', nroComp: '', fecha: '', detalle: '', importe: '' });
+      guardarEstado();
+      renderTabla();
+    }
+
+    function eliminarFila(index) {
+      state.filas.splice(index, 1);
+      guardarEstado();
+      renderTabla();
+    }
+
+    function ordenarPorFecha() {
+      state.filas.sort((a, b) => {
+        if (!a.fecha && !b.fecha) return 0;
+        if (!a.fecha) return 1;
+        if (!b.fecha) return -1;
+        return a.fecha.localeCompare(b.fecha);
+      });
+      guardarEstado();
+      renderTabla();
+    }
+
+    function nuevaCajaChica() {
+      if (!confirm('¿Estás seguro de que querés borrar todos los gastos cargados para empezar una nueva Caja Chica?')) return;
+      state.filas = [{ foja: '', nroComp: '', fecha: '', detalle: '', importe: '' }];
+      state.nroCaja = '';
+      guardarEstado();
+      sincronizarInputsConfig();
+      renderTabla();
+    }
+
+    function guardarYRecalcular() {
+      leerConfigDesdeDOM();
+      guardarEstado();
+      actualizarResumen();
+    }
+
+    function calcularTotales() {
+      const totalGastado = state.filas.reduce((acc, f) => {
+        const n = parseFloat(f.importe);
+        return acc + (isNaN(n) ? 0 : n);
+      }, 0);
+      const saldo = state.montoAsignado - totalGastado;
+      const comprobantesActa = state.filas.filter(f => entraEnActa(f, state.topeActa));
+      return { totalGastado, saldo, comprobantesActa };
+    }
+
+    function actualizarResumen() {
+      const { totalGastado, saldo, comprobantesActa } = calcularTotales();
+      document.getElementById('statTotal').textContent = formatearMonedaAR(totalGastado);
+      const elSaldo = document.getElementById('statSaldo');
+      elSaldo.textContent = formatearMonedaAR(saldo);
+      elSaldo.classList.toggle('negative', saldo < 0);
+      document.getElementById('statAsignado').textContent = formatearMonedaAR(state.montoAsignado);
+      document.getElementById('statActaCount').textContent = comprobantesActa.length;
+    }
+
+    function prepararVistaImpresion() {
+      const { totalGastado, saldo, comprobantesActa } = calcularTotales();
+      const periodoRaw = state.periodo || '';
+      const periodoMinuscula = periodoRaw.toLowerCase().replace(/\//g, ' ').replace(/\s+/g, ' ').trim();
+      const totalFmt = formatearMonedaAR(totalGastado);
+
+      // Carátula
+      document.getElementById('pCaratulaPeriodo').textContent = periodoRaw;
+      document.getElementById('pCaratulaTotal').textContent = 'Importe rendido ' + totalFmt;
+
+      // Nota
+      document.getElementById('pNotaPeriodo').textContent = periodoMinuscula;
+      document.getElementById('pNotaTotal').textContent = totalFmt;
+      document.getElementById('pNotaResponsable').textContent = state.responsable || '';
+
+      // Acta
+      document.getElementById('pActaFecha').textContent = 'San Miguel de Tucumán, ' + (state.fechaActa || '') + '.-';
+      const numeros = comprobantesActa.map(c => String(c.nroComp).trim());
+      const textoNumeros =
+        numeros.length === 0 ? 'ninguno' :
+        numeros.length === 1 ? numeros[0] :
+        numeros.slice(0, -1).join(', ') + ' y ' + numeros[numeros.length - 1];
+
+      document.getElementById('pActaIntro').textContent =
+        `En virtud a lo dispuesto en el Art. 3° de la Resolución N° 827 del Rectorado de la UTN, dejamos expresa constancia que los comprobantes N°: ${textoNumeros} de la caja Auditoria Regional Tucumán. El Monto de los mismos se debe a gasto para el pago de:`;
+
+      const listaEl = document.getElementById('pActaLista');
+      if (comprobantesActa.length === 0) {
+        listaEl.innerHTML = '<p>No se registran comprobantes que superen el tope.</p>';
+      } else {
+        listaEl.innerHTML = comprobantesActa
+          .map(c => `<p>Comprobante n°${escapeHtml(c.nroComp)}: ${escapeHtml(formatearDetalle(c.detalle))}</p>`)
+          .join('');
+      }
+      document.getElementById('pActaResponsable').textContent = state.responsable || '';
+
+      // Planilla Anexo II
+      document.getElementById('pSheetResponsable').textContent = state.responsable || '';
+      document.getElementById('pSheetCaja').textContent = state.nroCaja || '';
+
+      const tbody = document.getElementById('pSheetBody');
+      tbody.innerHTML = state.filas
+        .filter(f => f.foja || f.nroComp || f.fecha || f.detalle || f.importe !== '')
+        .map(f => `
+          <tr>
+            <td class="center">${escapeHtml(f.foja)}</td>
+            <td class="center">${escapeHtml(f.nroComp)}</td>
+            <td class="center">${escapeHtml(formatearFechaAR(f.fecha))}</td>
+            <td>${escapeHtml(f.detalle)}</td>
+            <td class="num">${f.importe === '' ? '' : formatearMonedaAR(f.importe)}</td>
+            <td></td><td></td><td></td>
+          </tr>
+        `).join('') + `
+          <tr class="total-row">
+            <td colspan="4">(A) TOTAL GASTADO</td>
+            <td class="num">${totalFmt}</td>
+            <td colspan="3"></td>
+          </tr>
+          <tr class="total-row">
+            <td colspan="4">(B) SALDO EN CAJA</td>
+            <td class="num">${formatearMonedaAR(saldo)}</td>
+            <td colspan="3"></td>
+          </tr>
+          <tr class="total-row">
+            <td colspan="4">(A)+(B) TOTAL ASIGNADO</td>
+            <td class="num">${formatearMonedaAR(state.montoAsignado)}</td>
+            <td colspan="3"></td>
+          </tr>
+        `;
+    }
+
+    function generarPDF() {
+      leerConfigDesdeDOM();
+      ordenarPorFecha();
+      prepararVistaImpresion();
+      const slug = (state.periodo || 'caja_chica').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+      const tituloAnterior = document.title;
+      document.title = 'rendicion_' + (slug || 'caja_chica');
+      window.print();
+      document.title = tituloAnterior;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str);
+    }
+
+    sincronizarInputsConfig();
+    renderTabla();
+  </script>
+</body>
+</html>
+
