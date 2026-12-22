@@ -212,15 +212,18 @@
       }
 
       .print-page {
+        break-after: page;
         page-break-after: always;
         width: 210mm;
-        min-height: 297mm;
+        height: 297mm;
         padding: 18mm 18mm 16mm;
         position: relative;
         color: #000;
+        overflow: hidden;
       }
 
       .print-page:last-child {
+        break-after: auto;
         page-break-after: auto;
       }
 
@@ -230,7 +233,6 @@
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        min-height: 263mm;
       }
 
       .caratula-top {
@@ -318,13 +320,11 @@
         border-bottom: 1.5px solid #000;
       }
 
-      /* --- Página 2: Nota --- */
+      /* --- Página 2: Nota y Página 3: Acta --- */
       .nota-page,
       .acta-page {
         font-family: Arial, Helvetica, sans-serif;
-        display: flex;
-        flex-direction: column;
-        min-height: 263mm;
+        display: block;
       }
 
       .doc-to {
@@ -353,17 +353,12 @@
       }
 
       .firma-bloque {
-        margin-top: auto;
-        padding-top: 40mm;
-        padding-right: 12mm;
-        text-align: right;
+        position: absolute;
+        bottom: 22mm;
+        right: 26mm;
+        text-align: center;
         font-size: 10.5pt;
         line-height: 1.35;
-      }
-
-      .firma-inner {
-        display: inline-block;
-        text-align: center;
         min-width: 170px;
       }
 
@@ -398,6 +393,9 @@
       .sheet-page {
         font-family: Arial, Helvetica, sans-serif;
         padding: 12mm 12mm;
+        height: auto;
+        min-height: 297mm;
+        overflow: visible;
       }
 
       .sheet-title {
@@ -587,461 +585,4 @@
       </div>
     </div>
 
-    <!-- Página 2: Nota -->
-    <div class="print-page nota-page">
-      <div class="inst-header-wrap">
-        <div class="inst-year">“2026 – AÑO DE LA GRANDEZA ARGENTINA”</div>
-        <div class="inst-logos">
-          <img src="logo_cent.jfif" alt="CENT - Consultora Ejecutiva Nacional de Transporte" style="height: 46px; width: auto; object-fit: contain;" />
-          <svg viewBox="0 0 100 100" style="height: 44px; width: 44px;" aria-label="UTN">
-            <g fill="#000">
-              <rect x="44" y="8" width="12" height="84"/>
-              <rect x="10" y="44" width="80" height="12"/>
-              <path d="M14,10 A36,36 0 0,0 86,10 L74,10 A24,24 0 0,1 26,10 Z"/>
-              <path d="M14,90 A36,36 0 0,1 86,90 L74,90 A24,24 0 0,0 26,90 Z"/>
-            </g>
-          </svg>
-          <img src="logo_transporte.png" alt="Secretaría de Transporte - Ministerio de Economía" style="height: 50px; width: auto; object-fit: contain;" />
-        </div>
-
-      <div class="doc-to">
-        SEÑOR DIRECTOR DE LA CONSULTORA<br>
-        EJECUTIVA NACIONAL DEL TRANSPORTE &nbsp;&nbsp;-&nbsp;&nbsp; CENT
-      </div>
-
-      <div class="doc-body">
-        <p>
-          De acuerdo con las instrucciones recibidas, procedo a efectuar la rendición de gastos efectuados durante los meses de <strong id="pNotaPeriodo"></strong> para atender el funcionamiento de esta Auditoría Regional.
-        </p>
-        <p>
-          El total de las erogaciones alcanza la suma de <span id="pNotaTotal"></span>.-
-        </p>
-        <p>
-          Adjunto planilla detallando los gastos y comprobantes recibidos. Señalo que tanto las adquisiciones como los servicios prestados, han sido recepcionados y pagados por el suscrito, o a través de autorización dada, en todos los casos a entera conformidad.
-        </p>
-        <p>Sin otro particular saludo atentamente.</p>
-      </div>
-
-      <div class="nota-auditoria-center">AUDITORÍA REGIONAL TUCUMÁN</div>
-
-      <div class="firma-bloque">
-        <div class="firma-inner">
-          <div>...............................</div>
-          <div id="pNotaResponsable"></div>
-          <div>Auditoria Regional Tucumán</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Página 3: Acta Mayor -->
-    <div class="print-page acta-page">
-      <div class="inst-header-wrap">
-        <div class="inst-year">“2026 – AÑO DE LA GRANDEZA ARGENTINA”</div>
-        <div class="inst-logos">
-          <img src="logo_cent.png" alt="CENT - Consultora Ejecutiva Nacional de Transporte" style="height: 46px; width: auto; object-fit: contain;" />
-          <svg viewBox="0 0 100 100" style="height: 44px; width: 44px;" aria-label="UTN">
-            <g fill="#000">
-              <rect x="44" y="8" width="12" height="84"/>
-              <rect x="10" y="44" width="80" height="12"/>
-              <path d="M14,10 A36,36 0 0,0 86,10 L74,10 A24,24 0 0,1 26,10 Z"/>
-              <path d="M14,90 A36,36 0 0,1 86,90 L74,90 A24,24 0 0,0 26,90 Z"/>
-            </g>
-          </svg>
-          <img src="logo_transporte.png" alt="Secretaría de Transporte - Ministerio de Economía" style="height: 50px; width: auto; object-fit: contain;" />
-        </div>
-      </div>
-
-      <div class="acta-fecha" id="pActaFecha"></div>
-      <div class="acta-titulo">ACTA</div>
-
-      <div class="doc-body">
-        <p id="pActaIntro"></p>
-      </div>
-
-      <div class="acta-lista" id="pActaLista"></div>
-
-      <div class="firma-bloque">
-        <div class="firma-inner">
-          <div>...............................</div>
-          <div id="pActaResponsable"></div>
-          <div>Auditoria Regional Tucumán</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Página 4: Planilla Anexo II -->
-    <div class="print-page sheet-page">
-      <div class="sheet-title">ANEXO II - RESOLUCION DE RECTORADO Nº 827/2015</div>
-      <div class="sheet-meta">
-        AUDITORIA REGIONAL TUCUMAN<br>
-        RESPONSABLE/<span id="pSheetResponsable"></span><br>
-        CAJA CHICA Nº <span id="pSheetCaja"></span><br>
-        ADELANTO: Fecha de cobro ………../……../………<br>
-        Fondo rotatorio - Fuente de financiamiento: 11/12
-      </div>
-
-      <table class="print-table">
-        <thead>
-          <tr>
-            <th style="width:42px;">FOJA</th>
-            <th style="width:74px;">Nº DE<br>COMPROBA<br>NTE</th>
-            <th style="width:70px;">FECHA</th>
-            <th colspan="2">DETALLE</th>
-            <th style="width:82px;">IMPORTE</th>
-            <th style="width:52px;">INCISO (1)</th>
-            <th style="width:56px;">PARTIDA<br>PARCIAL (1)</th>
-            <th style="width:56px;">PARTIDA<br>PPAL. (1)</th>
-          </tr>
-        </thead>
-        <tbody id="pSheetBody"></tbody>
-      </table>
-    </div>
-  </div>
-
-  <script>
-    const STORAGE_KEY = 'caja_chica_web_v3';
-
-    const DEFAULT_STATE = {
-      nroCaja: '6',
-      periodo: 'Noviembre - Diciembre / 2026',
-      responsable: 'Felipe Agustin Cruz',
-      montoAsignado: 300000,
-      topeActa: 3000,
-      filas: [
-        { foja: '', nroComp: '', fecha: '', detalle: '', importe: '' }
-      ]
-    };
-
-    let state = cargarEstado();
-
-    function obtenerFechaHoyTexto() {
-      const meses = [
-        'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
-        'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'
-      ];
-      const hoy = new Date();
-      return `${hoy.getDate()} de ${meses[hoy.getMonth()]} de ${hoy.getFullYear()}`;
-    }
-
-    function filaVacia() {
-      return { foja: '', nroComp: '', fecha: '', detalle: '', importe: '' };
-    }
-
-    function filaTieneDatos(f) {
-      return (
-        String(f.foja || '').trim() !== '' ||
-        String(f.nroComp || '').trim() !== '' ||
-        String(f.fecha || '').trim() !== '' ||
-        String(f.detalle || '').trim() !== '' ||
-        (f.importe !== '' && f.importe !== null && f.importe !== undefined)
-      );
-    }
-
-    function asegurarFilaVaciaAlFinal() {
-      if (!Array.isArray(state.filas) || state.filas.length === 0) {
-        state.filas = [filaVacia()];
-        return;
-      }
-      if (filaTieneDatos(state.filas[state.filas.length - 1])) {
-        state.filas.push(filaVacia());
-      }
-    }
-
-    function cargarEstado() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return JSON.parse(raw);
-      } catch (e) {}
-      return JSON.parse(JSON.stringify(DEFAULT_STATE));
-    }
-
-    function guardarEstado() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {}
-    }
-
-    function parsearImporte(valor) {
-      if (valor === '' || valor === null || valor === undefined) return NaN;
-      if (typeof valor === 'number') return valor;
-      const limpio = String(valor).replace(/[$\s]/g, '').replace(',', '.');
-      return parseFloat(limpio);
-    }
-
-    function formatearMonedaAR(valor) {
-      const n = Number(valor) || 0;
-      const negativo = n < 0;
-      const abs = Math.abs(n).toFixed(2).split('.');
-      const enteros = abs[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-      return (negativo ? '-$ ' : '$ ') + enteros + ',' + abs[1];
-    }
-
-    function formatearMonedaExcel(valor) {
-      const n = Number(valor) || 0;
-      const negativo = n < 0;
-      const abs = Math.abs(n).toFixed(2).split('.');
-      const enteros = abs[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-      return (negativo ? '-$ ' : '$ ') + enteros + '.' + abs[1];
-    }
-
-    function formatearFechaAR(iso) {
-      if (!iso) return '';
-      const partes = iso.split('-');
-      if (partes.length !== 3) return iso;
-      return `${parseInt(partes[2], 10)}/${parseInt(partes[1], 10)}/${partes[0]}`;
-    }
-
-    function formatearDetalle(texto) {
-      if (!texto) return '';
-      let limpio = texto.trim();
-      limpio = limpio.charAt(0).toUpperCase() + limpio.slice(1);
-      if (!limpio.endsWith('.')) limpio += '.';
-      return limpio;
-    }
-
-    // Foja y Nº de Comprobante no son obligatorios para entrar al Acta Mayor
-    function entraEnActa(fila, tope) {
-      const detalle = String(fila.detalle || '').trim().toLowerCase();
-      const importe = parsearImporte(fila.importe);
-      return !detalle.includes('movilidad') && !isNaN(importe) && importe >= tope;
-    }
-
-    function sincronizarInputsConfig() {
-      document.getElementById('nroCaja').value = state.nroCaja || '';
-      document.getElementById('periodo').value = state.periodo || '';
-      document.getElementById('fechaActa').value = obtenerFechaHoyTexto();
-      document.getElementById('responsable').value = state.responsable || '';
-      document.getElementById('montoAsignado').value = state.montoAsignado ?? 300000;
-      document.getElementById('topeActa').value = state.topeActa ?? 3000;
-    }
-
-    function leerConfigDesdeDOM() {
-      state.nroCaja = document.getElementById('nroCaja').value.trim();
-      state.periodo = document.getElementById('periodo').value.trim();
-      state.responsable = document.getElementById('responsable').value.trim();
-      state.montoAsignado = parsearImporte(document.getElementById('montoAsignado').value) || 0;
-      const topeRaw = parsearImporte(document.getElementById('topeActa').value);
-      state.topeActa = !isNaN(topeRaw) && topeRaw >= 0 ? topeRaw : 3000;
-    }
-
-    function crearElementoFila(fila, i) {
-      const enActa = entraEnActa(fila, state.topeActa);
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td><input type="text" value="${escapeAttr(fila.foja)}" oninput="actualizarFila(${i}, 'foja', this.value)"></td>
-        <td><input type="text" value="${escapeAttr(fila.nroComp)}" oninput="actualizarFila(${i}, 'nroComp', this.value)"></td>
-        <td><input type="date" value="${escapeAttr(fila.fecha)}" oninput="actualizarFila(${i}, 'fecha', this.value)"></td>
-        <td><input type="text" value="${escapeAttr(fila.detalle)}" oninput="actualizarFila(${i}, 'detalle', this.value)"></td>
-        <td><input type="number" step="0.01" value="${fila.importe === '' ? '' : fila.importe}" oninput="actualizarFila(${i}, 'importe', this.value)"></td>
-        <td style="text-align:center;">${enActa ? '<span class="badge-acta">Sí (≥ tope)</span>' : '—'}</td>
-        <td style="text-align:center;"><button class="btn-secondary btn-small" onclick="eliminarFila(${i})">✕</button></td>
-      `;
-      return tr;
-    }
-
-    function renderTabla() {
-      asegurarFilaVaciaAlFinal();
-      const tbody = document.getElementById('tbodyGastos');
-      tbody.innerHTML = '';
-      state.filas.forEach((fila, i) => tbody.appendChild(crearElementoFila(fila, i)));
-      actualizarResumen();
-    }
-
-    function actualizarBadgesActa() {
-      const rows = document.getElementById('tbodyGastos').rows;
-      for (let i = 0; i < state.filas.length; i++) {
-        if (rows[i]) {
-          const enActa = entraEnActa(state.filas[i], state.topeActa);
-          rows[i].cells[5].innerHTML = enActa ? '<span class="badge-acta">Sí (≥ tope)</span>' : '—';
-        }
-      }
-    }
-
-    function actualizarFila(index, campo, valor) {
-      state.filas[index][campo] = campo === 'importe' ? (valor === '' ? '' : parsearImporte(valor)) : valor;
-
-      const tbody = document.getElementById('tbodyGastos');
-      if (tbody.rows[index]) {
-        const enActa = entraEnActa(state.filas[index], state.topeActa);
-        tbody.rows[index].cells[5].innerHTML = enActa ? '<span class="badge-acta">Sí (≥ tope)</span>' : '—';
-      }
-
-      if (index === state.filas.length - 1 && filaTieneDatos(state.filas[index])) {
-        const nueva = filaVacia();
-        state.filas.push(nueva);
-        tbody.appendChild(crearElementoFila(nueva, state.filas.length - 1));
-      }
-
-      guardarEstado();
-      actualizarResumen();
-    }
-
-    function eliminarFila(index) {
-      state.filas.splice(index, 1);
-      asegurarFilaVaciaAlFinal();
-      guardarEstado();
-      renderTabla();
-    }
-
-    function ordenarPorFecha() {
-      const conDatos = state.filas.filter(filaTieneDatos);
-      conDatos.sort((a, b) => {
-        if (!a.fecha && !b.fecha) return 0;
-        if (!a.fecha) return 1;
-        if (!b.fecha) return -1;
-        return a.fecha.localeCompare(b.fecha);
-      });
-      state.filas = conDatos;
-      asegurarFilaVaciaAlFinal();
-      guardarEstado();
-      renderTabla();
-    }
-
-    function nuevaCajaChica() {
-      if (!confirm('¿Estás seguro de que querés borrar todos los gastos cargados para empezar una nueva Caja Chica?')) return;
-      state.filas = [filaVacia()];
-      state.nroCaja = '';
-      guardarEstado();
-      sincronizarInputsConfig();
-      renderTabla();
-    }
-
-    function guardarYRecalcular() {
-      leerConfigDesdeDOM();
-      guardarEstado();
-      actualizarBadgesActa();
-      actualizarResumen();
-    }
-
-    function calcularTotales() {
-      const totalGastado = state.filas.reduce((acc, f) => {
-        const n = parsearImporte(f.importe);
-        return acc + (isNaN(n) ? 0 : n);
-      }, 0);
-      const saldo = state.montoAsignado - totalGastado;
-      const comprobantesActa = state.filas.filter(f => entraEnActa(f, state.topeActa));
-      return { totalGastado, saldo, comprobantesActa };
-    }
-
-    function actualizarResumen() {
-      const { totalGastado, saldo, comprobantesActa } = calcularTotales();
-      document.getElementById('statTotal').textContent = formatearMonedaAR(totalGastado);
-      const elSaldo = document.getElementById('statSaldo');
-      elSaldo.textContent = formatearMonedaAR(saldo);
-      elSaldo.classList.toggle('negative', saldo < 0);
-      document.getElementById('statAsignado').textContent = formatearMonedaAR(state.montoAsignado);
-      document.getElementById('statActaCount').textContent = comprobantesActa.length;
-    }
-
-    function prepararVistaImpresion() {
-      const { totalGastado, saldo, comprobantesActa } = calcularTotales();
-      const periodoRaw = state.periodo || '';
-      const periodoMinuscula = periodoRaw.toLowerCase().replace(/\//g, ' ').replace(/\s+/g, ' ').trim();
-      const totalFmtAR = formatearMonedaAR(totalGastado);
-      const fechaHoy = obtenerFechaHoyTexto();
-
-      // Carátula
-      document.getElementById('pCaratulaPeriodo').textContent = periodoRaw;
-      document.getElementById('pCaratulaTotal').textContent = 'Importe rendido ' + totalFmtAR;
-
-      // Nota
-      document.getElementById('pNotaPeriodo').textContent = periodoMinuscula;
-      document.getElementById('pNotaTotal').textContent = totalFmtAR;
-      document.getElementById('pNotaResponsable').textContent = state.responsable || '';
-
-      // Acta (siempre con la fecha de hoy)
-      document.getElementById('pActaFecha').textContent = 'San Miguel de Tucumán, ' + fechaHoy + '.-';
-      const numeros = comprobantesActa
-        .map(c => String(c.nroComp || '').trim())
-        .filter(n => n !== '');
-      const textoNumeros =
-        numeros.length === 0 ? 's/n' :
-        numeros.length === 1 ? numeros[0] :
-        numeros.slice(0, -1).join(', ') + ' y ' + numeros[numeros.length - 1];
-
-      document.getElementById('pActaIntro').textContent =
-        `En virtud a lo dispuesto en el Art. 3° de la Resolución N° 827 del Rectorado de la UTN, dejamos expresa constancia que los comprobantes N°: ${textoNumeros} de la caja Auditoria Regional Tucumán. El Monto de los mismos se debe a gasto para el pago de:`;
-
-      const listaEl = document.getElementById('pActaLista');
-      if (comprobantesActa.length === 0) {
-        listaEl.innerHTML = '<p>No se registran comprobantes que alcancen o superen el tope.</p>';
-      } else {
-        listaEl.innerHTML = comprobantesActa
-          .map(c => {
-            const nro = String(c.nroComp || '').trim();
-            const prefijo = nro ? `Comprobante n°${escapeHtml(nro)}: ` : 'Comprobante s/n: ';
-            return `<p>${prefijo}${escapeHtml(formatearDetalle(c.detalle))}</p>`;
-          })
-          .join('');
-      }
-      document.getElementById('pActaResponsable').textContent = state.responsable || '';
-
-      // Planilla Anexo II
-      document.getElementById('pSheetResponsable').textContent = state.responsable || '';
-      document.getElementById('pSheetCaja').textContent = state.nroCaja || '';
-
-      const tbody = document.getElementById('pSheetBody');
-      const filasImpresion = state.filas.filter(filaTieneDatos);
-
-      tbody.innerHTML = filasImpresion
-        .map(f => `
-          <tr>
-            <td class="num">${escapeHtml(f.foja)}</td>
-            <td class="num">${escapeHtml(f.nroComp)}</td>
-            <td class="center">${escapeHtml(formatearFechaAR(f.fecha))}</td>
-            <td colspan="2">${escapeHtml(f.detalle)}</td>
-            <td class="num">${f.importe === '' ? '' : formatearMonedaExcel(f.importe)}</td>
-            <td></td><td></td><td></td>
-          </tr>
-        `).join('') + `
-          <tr>
-            <td>&nbsp;</td><td></td><td></td><td colspan="2"></td><td></td><td></td><td></td><td></td>
-          </tr>
-          <tr class="total-row">
-            <td colspan="3" class="total-label">(A) TOTAL GASTADO</td>
-            <td colspan="2" class="sign">$</td>
-            <td class="num">${formatearMonedaExcel(totalGastado)}</td>
-            <td></td><td></td><td></td>
-          </tr>
-          <tr class="total-row">
-            <td colspan="3" class="total-label">(B) SALDO EN CAJA</td>
-            <td colspan="2" class="sign">$</td>
-            <td class="num">${formatearMonedaExcel(saldo)}</td>
-            <td></td><td></td><td></td>
-          </tr>
-          <tr class="total-row">
-            <td colspan="3" class="total-label">(A)+(B) TOTAL ASIGNADO</td>
-            <td colspan="2" class="sign">$</td>
-            <td class="num">${formatearMonedaExcel(state.montoAsignado)}</td>
-            <td></td><td></td><td></td>
-          </tr>
-        `;
-    }
-
-    function generarPDF() {
-      leerConfigDesdeDOM();
-      document.getElementById('fechaActa').value = obtenerFechaHoyTexto();
-      ordenarPorFecha();
-      prepararVistaImpresion();
-      const slug = (state.periodo || 'caja_chica').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-      const tituloAnterior = document.title;
-      document.title = 'rendicion_' + (slug || 'caja_chica');
-      window.print();
-      document.title = tituloAnterior;
-    }
-
-    function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, s => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[s]));
-    }
-
-    function escapeAttr(str) {
-      return escapeHtml(str);
-    }
-
-    sincronizarInputsConfig();
-    renderTabla();
-  </script>
-</body>
-</html>
+    <!-- Página 2: Nota
