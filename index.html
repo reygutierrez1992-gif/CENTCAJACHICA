@@ -201,6 +201,7 @@
         background: #fff;
         color: #000;
         margin: 0;
+        padding: 0;
       }
 
       .app-container {
@@ -212,19 +213,38 @@
       }
 
       .print-page {
-        break-after: page;
-        page-break-after: always;
         width: 210mm;
-        height: 297mm;
-        padding: 18mm 18mm 16mm;
+        min-height: 296mm;
+        padding: 15mm 18mm 16mm;
+        box-sizing: border-box;
         position: relative;
         color: #000;
-        overflow: hidden;
+        break-after: page;
+        page-break-after: always;
+        break-inside: avoid;
       }
 
       .print-page:last-child {
         break-after: auto;
         page-break-after: auto;
+      }
+
+      /* Tabla envolvente para repetir la cabecera institucional en cada hoja */
+      table.doc-layout {
+        width: 100%;
+        border-collapse: collapse;
+        border: none;
+      }
+
+      table.doc-layout thead {
+        display: table-header-group;
+      }
+
+      table.doc-layout td,
+      table.doc-layout th {
+        border: none;
+        padding: 0;
+        vertical-align: top;
       }
 
       /* --- Página 1: Carátula --- */
@@ -233,13 +253,14 @@
         display: flex;
         flex-direction: column;
         justify-content: space-between;
+        height: 296mm;
       }
 
       .caratula-top {
         display: flex;
         justify-content: space-between;
         align-items: flex-start;
-        padding-top: 10mm;
+        padding-top: 8mm;
       }
 
       .caratula-cent {
@@ -273,7 +294,7 @@
 
       .caratula-center {
         text-align: center;
-        padding: 26mm 0;
+        padding: 20mm 0;
       }
 
       .caratula-auditoria {
@@ -296,28 +317,33 @@
       .caratula-bottom {
         text-align: center;
         font-size: 21pt;
-        padding-bottom: 20mm;
+        padding-bottom: 18mm;
       }
 
-      /* --- Encabezado institucional para Nota y Acta --- */
+      /* --- Cabecera institucional fija (Nota y Acta) --- */
       .inst-header-wrap {
         font-family: Arial, Helvetica, sans-serif;
-        margin-bottom: 22px;
+        padding-bottom: 14px;
+        margin-bottom: 14px;
+        border-bottom: 1.5px solid #000;
       }
 
       .inst-year {
         text-align: right;
         font-size: 8.5pt;
         font-style: italic;
-        margin-bottom: 10px;
+        margin-bottom: 8px;
       }
 
       .inst-logos {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding-bottom: 10px;
-        border-bottom: 1.5px solid #000;
+        width: 100%;
+      }
+
+      .inst-logos img {
+        display: block;
       }
 
       /* --- Página 2: Nota y Página 3: Acta --- */
@@ -325,12 +351,13 @@
       .acta-page {
         font-family: Arial, Helvetica, sans-serif;
         display: block;
+        height: 296mm;
       }
 
       .doc-to {
         font-size: 11.5pt;
         line-height: 1.45;
-        margin: 18px 0 30px;
+        margin: 18px 0 28px;
         padding-left: 16mm;
       }
 
@@ -355,18 +382,18 @@
       .firma-bloque {
         position: absolute;
         bottom: 22mm;
-        right: 26mm;
+        right: 24mm;
         text-align: center;
         font-size: 10.5pt;
         line-height: 1.35;
-        min-width: 170px;
+        min-width: 180px;
       }
 
       /* --- Página 3: Acta --- */
       .acta-fecha {
         text-align: right;
         font-size: 10.5pt;
-        margin: 12px 0 14px;
+        margin: 10px 0 14px;
       }
 
       .acta-titulo {
@@ -374,14 +401,14 @@
         font-size: 13pt;
         font-weight: bold;
         text-decoration: underline;
-        margin: 0 0 24px;
+        margin: 0 0 20px;
       }
 
       .acta-lista {
         font-family: "Times New Roman", Times, Georgia, serif;
         font-size: 10.5pt;
         line-height: 1.4;
-        margin-top: 16px;
+        margin-top: 14px;
       }
 
       .acta-lista p {
@@ -393,9 +420,8 @@
       .sheet-page {
         font-family: Arial, Helvetica, sans-serif;
         padding: 12mm 12mm;
+        min-height: 296mm;
         height: auto;
-        min-height: 297mm;
-        overflow: visible;
       }
 
       .sheet-title {
@@ -587,41 +613,54 @@
 
     <!-- Página 2: Nota -->
     <div class="print-page nota-page">
-      <div class="inst-header-wrap">
-        <div class="inst-year">“2026 – AÑO DE LA GRANDEZA ARGENTINA”</div>
-        <div class="inst-logos">
-          <img src="logo_cent.jfif" alt="CENT - Consultora Ejecutiva Nacional de Transporte" style="height: 46px; width: auto; object-fit: contain;" />
-          <svg viewBox="0 0 100 100" style="height: 44px; width: 44px;" aria-label="UTN">
-            <g fill="#000">
-              <rect x="44" y="8" width="12" height="84"/>
-              <rect x="10" y="44" width="80" height="12"/>
-              <path d="M14,10 A36,36 0 0,0 86,10 L74,10 A24,24 0 0,1 26,10 Z"/>
-              <path d="M14,90 A36,36 0 0,1 86,90 L74,90 A24,24 0 0,0 26,90 Z"/>
-            </g>
-          </svg>
-          <img src="logo_transporte.png" alt="Secretaría de Transporte - Ministerio de Economía" style="height: 50px; width: auto; object-fit: contain;" />
-        </div>
-      </div>
+      <table class="doc-layout">
+        <thead>
+          <tr>
+            <td>
+              <div class="inst-header-wrap">
+                <div class="inst-year">“2026 – AÑO DE LA GRANDEZA ARGENTINA”</div>
+                <div class="inst-logos">
+                  <img src="logo_cent.jfif" alt="CENT - Consultora Ejecutiva Nacional de Transporte" style="height: 46px; width: auto; object-fit: contain;" />
+                  <svg viewBox="0 0 100 100" style="height: 44px; width: 44px;" aria-label="UTN">
+                    <g fill="#000">
+                      <rect x="44" y="8" width="12" height="84"/>
+                      <rect x="10" y="44" width="80" height="12"/>
+                      <path d="M14,10 A36,36 0 0,0 86,10 L74,10 A24,24 0 0,1 26,10 Z"/>
+                      <path d="M14,90 A36,36 0 0,1 86,90 L74,90 A24,24 0 0,0 26,90 Z"/>
+                    </g>
+                  </svg>
+                  <img src="logo_transporte.png" alt="Secretaría de Transporte - Ministerio de Economía" style="height: 50px; width: auto; object-fit: contain;" />
+                </div>
+              </div>
+            </td>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <div class="doc-to">
+                SEÑOR DIRECTOR DE LA CONSULTORA<br>
+                EJECUTIVA NACIONAL DEL TRANSPORTE &nbsp;&nbsp;-&nbsp;&nbsp; CENT
+              </div>
 
-      <div class="doc-to">
-        SEÑOR DIRECTOR DE LA CONSULTORA<br>
-        EJECUTIVA NACIONAL DEL TRANSPORTE &nbsp;&nbsp;-&nbsp;&nbsp; CENT
-      </div>
+              <div class="doc-body">
+                <p>
+                  De acuerdo con las instrucciones recibidas, procedo a efectuar la rendición de gastos efectuados durante los meses de <strong id="pNotaPeriodo"></strong> para atender el funcionamiento de esta Auditoría Regional.
+                </p>
+                <p>
+                  El total de las erogaciones alcanza la suma de <span id="pNotaTotal"></span>.-
+                </p>
+                <p>
+                  Adjunto planilla detallando los gastos y comprobantes recibidos. Señalo que tanto las adquisiciones como los servicios prestados, han sido recepcionados y pagados por el suscrito, o a través de autorización dada, en todos los casos a entera conformidad.
+                </p>
+                <p>Sin otro particular saludo atentamente.</p>
+              </div>
 
-      <div class="doc-body">
-        <p>
-          De acuerdo con las instrucciones recibidas, procedo a efectuar la rendición de gastos efectuados durante los meses de <strong id="pNotaPeriodo"></strong> para atender el funcionamiento de esta Auditoría Regional.
-        </p>
-        <p>
-          El total de las erogaciones alcanza la suma de <span id="pNotaTotal"></span>.-
-        </p>
-        <p>
-          Adjunto planilla detallando los gastos y comprobantes recibidos. Señalo que tanto las adquisiciones como los servicios prestados, han sido recepcionados y pagados por el suscrito, o a través de autorización dada, en todos los casos a entera conformidad.
-        </p>
-        <p>Sin otro particular saludo atentamente.</p>
-      </div>
-
-      <div class="nota-auditoria-center">AUDITORÍA REGIONAL TUCUMÁN</div>
+              <div class="nota-auditoria-center">AUDITORÍA REGIONAL TUCUMÁN</div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
 
       <div class="firma-bloque">
         <div>...............................</div>
@@ -632,30 +671,43 @@
 
     <!-- Página 3: Acta Mayor -->
     <div class="print-page acta-page">
-      <div class="inst-header-wrap">
-        <div class="inst-year">“2026 – AÑO DE LA GRANDEZA ARGENTINA”</div>
-        <div class="inst-logos">
-          <img src="logo_cent.jfif" alt="CENT - Consultora Ejecutiva Nacional de Transporte" style="height: 46px; width: auto; object-fit: contain;" />
-          <svg viewBox="0 0 100 100" style="height: 44px; width: 44px;" aria-label="UTN">
-            <g fill="#000">
-              <rect x="44" y="8" width="12" height="84"/>
-              <rect x="10" y="44" width="80" height="12"/>
-              <path d="M14,10 A36,36 0 0,0 86,10 L74,10 A24,24 0 0,1 26,10 Z"/>
-              <path d="M14,90 A36,36 0 0,1 86,90 L74,90 A24,24 0 0,0 26,90 Z"/>
-            </g>
-          </svg>
-          <img src="logo_transporte.png" alt="Secretaría de Transporte - Ministerio de Economía" style="height: 50px; width: auto; object-fit: contain;" />
-        </div>
-      </div>
+      <table class="doc-layout">
+        <thead>
+          <tr>
+            <td>
+              <div class="inst-header-wrap">
+                <div class="inst-year">“2026 – AÑO DE LA GRANDEZA ARGENTINA”</div>
+                <div class="inst-logos">
+                  <img src="logo_cent.jfif" alt="CENT - Consultora Ejecutiva Nacional de Transporte" style="height: 46px; width: auto; object-fit: contain;" />
+                  <svg viewBox="0 0 100 100" style="height: 44px; width: 44px;" aria-label="UTN">
+                    <g fill="#000">
+                      <rect x="44" y="8" width="12" height="84"/>
+                      <rect x="10" y="44" width="80" height="12"/>
+                      <path d="M14,10 A36,36 0 0,0 86,10 L74,10 A24,24 0 0,1 26,10 Z"/>
+                      <path d="M14,90 A36,36 0 0,1 86,90 L74,90 A24,24 0 0,0 26,90 Z"/>
+                    </g>
+                  </svg>
+                  <img src="logo_transporte.png" alt="Secretaría de Transporte - Ministerio de Economía" style="height: 50px; width: auto; object-fit: contain;" />
+                </div>
+              </div>
+            </td>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <div class="acta-fecha" id="pActaFecha"></div>
+              <div class="acta-titulo">ACTA</div>
 
-      <div class="acta-fecha" id="pActaFecha"></div>
-      <div class="acta-titulo">ACTA</div>
+              <div class="doc-body">
+                <p id="pActaIntro"></p>
+              </div>
 
-      <div class="doc-body">
-        <p id="pActaIntro"></p>
-      </div>
-
-      <div class="acta-lista" id="pActaLista"></div>
+              <div class="acta-lista" id="pActaLista"></div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
 
       <div class="firma-bloque">
         <div>...............................</div>
