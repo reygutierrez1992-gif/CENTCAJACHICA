@@ -318,56 +318,6 @@
         border-bottom: 1.5px solid #000;
       }
 
-      .logo-cent {
-        color: #0284c7;
-        font-weight: 800;
-        font-size: 22pt;
-        line-height: 0.9;
-        letter-spacing: -0.5px;
-      }
-
-      .logo-cent span {
-        display: block;
-        font-size: 6.5pt;
-        font-weight: 700;
-        color: #0369a1;
-        letter-spacing: 0;
-        margin-top: 2px;
-      }
-
-      .logo-utn {
-        font-size: 22pt;
-        font-weight: 900;
-        letter-spacing: 1px;
-        color: #000;
-        text-align: center;
-      }
-
-      .logo-utn span {
-        display: block;
-        font-size: 6.5pt;
-        font-weight: 600;
-        letter-spacing: 0.5px;
-      }
-
-      .logo-sec {
-        text-align: left;
-        font-size: 8.5pt;
-        line-height: 1.15;
-        color: #222;
-      }
-
-      .logo-sec strong {
-        display: block;
-        font-size: 9pt;
-      }
-
-      .logo-sec small {
-        display: block;
-        font-size: 6.8pt;
-        color: #444;
-      }
-
       /* --- Página 2: Nota --- */
       .nota-page,
       .acta-page {
@@ -642,9 +592,16 @@
       <div class="inst-header-wrap">
         <div class="inst-year">“2026 – AÑO DE LA GRANDEZA ARGENTINA”</div>
         <div class="inst-logos">
-          <div class="logo-cent">CENT<span>Consultora Ejecutiva Nacional de Transporte</span></div>
-          <div class="logo-utn">UTN<span>Facultad Regional Tucumán</span></div>
-          <div class="logo-sec"><strong>Secretaría</strong><strong>de Transporte</strong><small>Ministerio de Economía</small></div>
+          <img src="logo_cent.png" alt="CENT - Consultora Ejecutiva Nacional de Transporte" style="height: 46px; width: auto; object-fit: contain;" />
+          <svg viewBox="0 0 100 100" style="height: 44px; width: 44px;" aria-label="UTN">
+            <g fill="#000">
+              <rect x="44" y="8" width="12" height="84"/>
+              <rect x="10" y="44" width="80" height="12"/>
+              <path d="M14,10 A36,36 0 0,0 86,10 L74,10 A24,24 0 0,1 26,10 Z"/>
+              <path d="M14,90 A36,36 0 0,1 86,90 L74,90 A24,24 0 0,0 26,90 Z"/>
+            </g>
+          </svg>
+          <img src="logo_transporte.png" alt="Secretaría de Transporte - Ministerio de Economía" style="height: 50px; width: auto; object-fit: contain;" />
         </div>
       </div>
 
@@ -682,9 +639,16 @@
       <div class="inst-header-wrap">
         <div class="inst-year">“2026 – AÑO DE LA GRANDEZA ARGENTINA”</div>
         <div class="inst-logos">
-          <div class="logo-cent">CENT<span>Consultora Ejecutiva Nacional de Transporte</span></div>
-          <div class="logo-utn">UTN<span>Facultad Regional Tucumán</span></div>
-          <div class="logo-sec"><strong>Secretaría</strong><strong>de Transporte</strong><small>Ministerio de Economía</small></div>
+          <img src="logo_cent.png" alt="CENT - Consultora Ejecutiva Nacional de Transporte" style="height: 46px; width: auto; object-fit: contain;" />
+          <svg viewBox="0 0 100 100" style="height: 44px; width: 44px;" aria-label="UTN">
+            <g fill="#000">
+              <rect x="44" y="8" width="12" height="84"/>
+              <rect x="10" y="44" width="80" height="12"/>
+              <path d="M14,10 A36,36 0 0,0 86,10 L74,10 A24,24 0 0,1 26,10 Z"/>
+              <path d="M14,90 A36,36 0 0,1 86,90 L74,90 A24,24 0 0,0 26,90 Z"/>
+            </g>
+          </svg>
+          <img src="logo_transporte.png" alt="Secretaría de Transporte - Ministerio de Economía" style="height: 50px; width: auto; object-fit: contain;" />
         </div>
       </div>
 
@@ -736,7 +700,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'caja_chica_web_v2';
+    const STORAGE_KEY = 'caja_chica_web_v3';
 
     const DEFAULT_STATE = {
       nroCaja: '6',
@@ -836,11 +800,11 @@
       return limpio;
     }
 
+    // Foja y Nº de Comprobante no son obligatorios para entrar al Acta Mayor
     function entraEnActa(fila, tope) {
-      const nro = String(fila.nroComp || '').trim();
       const detalle = String(fila.detalle || '').trim().toLowerCase();
       const importe = parsearImporte(fila.importe);
-      return nro !== '' && !detalle.includes('movilidad') && !isNaN(importe) && importe >= tope;
+      return !detalle.includes('movilidad') && !isNaN(importe) && importe >= tope;
     }
 
     function sincronizarInputsConfig() {
@@ -988,9 +952,11 @@
 
       // Acta (siempre con la fecha de hoy)
       document.getElementById('pActaFecha').textContent = 'San Miguel de Tucumán, ' + fechaHoy + '.-';
-      const numeros = comprobantesActa.map(c => String(c.nroComp).trim());
+      const numeros = comprobantesActa
+        .map(c => String(c.nroComp || '').trim())
+        .filter(n => n !== '');
       const textoNumeros =
-        numeros.length === 0 ? 'ninguno' :
+        numeros.length === 0 ? 's/n' :
         numeros.length === 1 ? numeros[0] :
         numeros.slice(0, -1).join(', ') + ' y ' + numeros[numeros.length - 1];
 
@@ -1002,7 +968,11 @@
         listaEl.innerHTML = '<p>No se registran comprobantes que alcancen o superen el tope.</p>';
       } else {
         listaEl.innerHTML = comprobantesActa
-          .map(c => `<p>Comprobante n°${escapeHtml(c.nroComp)}: ${escapeHtml(formatearDetalle(c.detalle))}</p>`)
+          .map(c => {
+            const nro = String(c.nroComp || '').trim();
+            const prefijo = nro ? `Comprobante n°${escapeHtml(nro)}: ` : 'Comprobante s/n: ';
+            return `<p>${prefijo}${escapeHtml(formatearDetalle(c.detalle))}</p>`;
+          })
           .join('');
       }
       document.getElementById('pActaResponsable').textContent = state.responsable || '';
