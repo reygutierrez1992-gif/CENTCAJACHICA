@@ -186,14 +186,16 @@
     }
 
     @media print {
+      /* margin: 0 oculta la cabecera y pie de página automáticos del navegador */
       @page {
         size: A4 portrait;
-        margin: 18mm 16mm;
+        margin: 0;
       }
 
       body {
         background: #fff;
         color: #000;
+        margin: 0;
       }
 
       .app-container {
@@ -208,7 +210,9 @@
         page-break-after: always;
         font-family: Arial, Helvetica, sans-serif;
         color: #000;
-        min-height: 250mm;
+        width: 210mm;
+        min-height: 297mm;
+        padding: 18mm 16mm;
         position: relative;
       }
 
@@ -222,7 +226,7 @@
         justify-content: center;
         align-items: center;
         text-align: center;
-        min-height: 240mm;
+        min-height: 255mm;
       }
 
       .caratula-entidad {
@@ -408,7 +412,6 @@
     <div class="card">
       <h2>2. Comprobantes y Gastos</h2>
       <div class="actions" style="margin-bottom:12px; margin-top:0;">
-        <button class="btn-primary" onclick="agregarFila()">+ Agregar fila</button>
         <button class="btn-secondary" onclick="ordenarPorFecha()">Ordenar por fecha</button>
         <button class="btn-danger" onclick="nuevaCajaChica()">Nueva Caja Chica (Borrar datos)</button>
       </div>
@@ -527,11 +530,38 @@
       montoAsignado: 300000,
       topeActa: 3000,
       filas: [
-        { foja: '1', nroComp: '1', fecha: '2026-11-26', detalle: 'Estacionamiento aeropuerto', importe: 72000 }
+        { foja: '1', nroComp: '1', fecha: '2026-11-26', detalle: 'Estacionamiento aeropuerto', importe: 72000 },
+        { foja: '', nroComp: '', fecha: '', detalle: '', importe: '' }
       ]
     };
 
     let state = cargarEstado();
+
+    function filaVacia() {
+      return { foja: '', nroComp: '', fecha: '', detalle: '', importe: '' };
+    }
+
+    function filaTieneDatos(f) {
+      return (
+        String(f.foja || '').trim() !== '' ||
+        String(f.nroComp || '').trim() !== '' ||
+        String(f.fecha || '').trim() !== '' ||
+        String(f.detalle || '').trim() !== '' ||
+        (f.importe !== '' && f.importe !== null && f.importe !== undefined)
+      );
+    }
+
+    function asegurarFilaVaciaAlFinal() {
+      if (!Array.isArray(state.filas) || state.filas.length === 0) {
+        state.filas = [filaVacia()];
+        return true;
+      }
+      if (filaTieneDatos(state.filas[state.filas.length - 1])) {
+        state.filas.push(filaVacia());
+        return true;
+      }
+      return false;
+    }
 
     function cargarEstado() {
       try {
@@ -596,23 +626,28 @@
       state.topeActa = !isNaN(topeRaw) && topeRaw >= 0 ? topeRaw : 3000;
     }
 
+    function crearElementoFila(fila, i) {
+      const enActa = entraEnActa(fila, state.topeActa);
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><input type="text" value="${escapeAttr(fila.foja)}" oninput="actualizarFila(${i}, 'foja', this.value)"></td>
+        <td><input type="text" value="${escapeAttr(fila.nroComp)}" oninput="actualizarFila(${i}, 'nroComp', this.value)"></td>
+        <td><input type="date" value="${escapeAttr(fila.fecha)}" oninput="actualizarFila(${i}, 'fecha', this.value)"></td>
+        <td><input type="text" value="${escapeAttr(fila.detalle)}" oninput="actualizarFila(${i}, 'detalle', this.value)"></td>
+        <td><input type="number" step="0.01" value="${fila.importe === '' ? '' : fila.importe}" oninput="actualizarFila(${i}, 'importe', this.value)"></td>
+        <td style="text-align:center;">${enActa ? '<span class="badge-acta">Sí (&gt; tope)</span>' : '—'}</td>
+        <td style="text-align:center;"><button class="btn-secondary btn-small" onclick="eliminarFila(${i})">✕</button></td>
+      `;
+      return tr;
+    }
+
     function renderTabla() {
+      asegurarFilaVaciaAlFinal();
       const tbody = document.getElementById('tbodyGastos');
       tbody.innerHTML = '';
 
       state.filas.forEach((fila, i) => {
-        const enActa = entraEnActa(fila, state.topeActa);
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td><input type="text" value="${escapeAttr(fila.foja)}" oninput="actualizarFila(${i}, 'foja', this.value)"></td>
-          <td><input type="text" value="${escapeAttr(fila.nroComp)}" oninput="actualizarFila(${i}, 'nroComp', this.value)"></td>
-          <td><input type="date" value="${escapeAttr(fila.fecha)}" oninput="actualizarFila(${i}, 'fecha', this.value)"></td>
-          <td><input type="text" value="${escapeAttr(fila.detalle)}" oninput="actualizarFila(${i}, 'detalle', this.value)"></td>
-          <td><input type="number" step="0.01" value="${fila.importe === '' ? '' : fila.importe}" oninput="actualizarFila(${i}, 'importe', this.value)"></td>
-          <td style="text-align:center;">${enActa ? '<span class="badge-acta">Sí (&gt; tope)</span>' : '—'}</td>
-          <td style="text-align:center;"><button class="btn-secondary btn-small" onclick="eliminarFila(${i})">✕</button></td>
-        `;
-        tbody.appendChild(tr);
+        tbody.appendChild(crearElementoFila(fila, i));
       });
 
       actualizarResumen();
@@ -620,42 +655,50 @@
 
     function actualizarFila(index, campo, valor) {
       state.filas[index][campo] = campo === 'importe' ? (valor === '' ? '' : parseFloat(valor)) : valor;
-      guardarEstado();
-      actualizarResumen();
+
       // Actualizar solo la etiqueta de Acta de esa fila sin perder el foco
-      const rows = document.getElementById('tbodyGastos').rows;
+      const tbody = document.getElementById('tbodyGastos');
+      const rows = tbody.rows;
       if (rows[index]) {
         const enActa = entraEnActa(state.filas[index], state.topeActa);
         rows[index].cells[5].innerHTML = enActa ? '<span class="badge-acta">Sí (&gt; tope)</span>' : '—';
       }
-    }
 
-    function agregarFila() {
-      state.filas.push({ foja: '', nroComp: '', fecha: '', detalle: '', importe: '' });
+      // Si se cargó algo en la última fila, agregar una fila en blanco abajo sin perder el foco
+      if (index === state.filas.length - 1 && filaTieneDatos(state.filas[index])) {
+        const nueva = filaVacia();
+        state.filas.push(nueva);
+        tbody.appendChild(crearElementoFila(nueva, state.filas.length - 1));
+      }
+
       guardarEstado();
-      renderTabla();
+      actualizarResumen();
     }
 
     function eliminarFila(index) {
       state.filas.splice(index, 1);
+      asegurarFilaVaciaAlFinal();
       guardarEstado();
       renderTabla();
     }
 
     function ordenarPorFecha() {
-      state.filas.sort((a, b) => {
+      const conDatos = state.filas.filter(filaTieneDatos);
+      conDatos.sort((a, b) => {
         if (!a.fecha && !b.fecha) return 0;
         if (!a.fecha) return 1;
         if (!b.fecha) return -1;
         return a.fecha.localeCompare(b.fecha);
       });
+      state.filas = conDatos;
+      asegurarFilaVaciaAlFinal();
       guardarEstado();
       renderTabla();
     }
 
     function nuevaCajaChica() {
       if (!confirm('¿Estás seguro de que querés borrar todos los gastos cargados para empezar una nueva Caja Chica?')) return;
-      state.filas = [{ foja: '', nroComp: '', fecha: '', detalle: '', importe: '' }];
+      state.filas = [filaVacia()];
       state.nroCaja = '';
       guardarEstado();
       sincronizarInputsConfig();
@@ -730,7 +773,7 @@
 
       const tbody = document.getElementById('pSheetBody');
       tbody.innerHTML = state.filas
-        .filter(f => f.foja || f.nroComp || f.fecha || f.detalle || f.importe !== '')
+        .filter(filaTieneDatos)
         .map(f => `
           <tr>
             <td class="center">${escapeHtml(f.foja)}</td>
@@ -785,4 +828,3 @@
   </script>
 </body>
 </html>
-
