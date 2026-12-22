@@ -600,11 +600,11 @@
       return limpio;
     }
 
-    function entraEnActa(fila, tope) {
+   function entraEnActa(fila, tope) {
       const nro = String(fila.nroComp || '').trim();
       const detalle = String(fila.detalle || '').trim().toLowerCase();
       const importe = parseFloat(fila.importe);
-      return nro !== '' && !detalle.includes('movilidad') && !isNaN(importe) && importe > tope;
+      return nro !== '' && !detalle.includes('movilidad') && !isNaN(importe) && importe >= tope;
     }
 
     function sincronizarInputsConfig() {
