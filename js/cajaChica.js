@@ -10,6 +10,7 @@ const DEFAULT_STATE = {
   responsable: 'Felipe Agustin Cruz',
   auditoria: 'Auditoria Regional Tucumán',
   ocultarAuditoria: false,
+  leyendaAnio: '“2026 – AÑO DE LA GRANDEZA ARGENTINA”',
   montoAsignado: 300000,
   topeActa: 3000,
   filas: [
@@ -92,7 +93,38 @@ function sincronizarInputsConfig() {
   document.getElementById('auditoria').disabled = !!state.ocultarAuditoria;
   document.getElementById('montoAsignado').value = state.montoAsignado ?? 300000;
   document.getElementById('topeActa').value = state.topeActa ?? 3000;
+  const inputLeyenda = document.getElementById('leyendaAnio');
+  if (inputLeyenda) {
+    inputLeyenda.value = state.leyendaAnio || DEFAULT_STATE.leyendaAnio;
+  }
+  actualizarLeyendaImpresion();
   actualizarSubtituloApp();
+}
+
+function alternarPanelLeyenda() {
+  const panel = document.getElementById('panelLeyendaAnio');
+  const btn = document.getElementById('btnToggleLeyenda');
+  if (!panel) return;
+  const visible = panel.style.display !== 'none';
+  panel.style.display = visible ? 'none' : 'block';
+  if (btn) {
+    btn.textContent = visible ? '⚙ Editar leyenda oficial del año' : '⚙ Ocultar leyenda oficial del año';
+  }
+}
+
+function restaurarLeyendaDefault() {
+  state.leyendaAnio = DEFAULT_STATE.leyendaAnio;
+  const inputLeyenda = document.getElementById('leyendaAnio');
+  if (inputLeyenda) inputLeyenda.value = state.leyendaAnio;
+  guardarEstado();
+  actualizarLeyendaImpresion();
+}
+
+function actualizarLeyendaImpresion() {
+  const texto = String(state.leyendaAnio || DEFAULT_STATE.leyendaAnio).trim();
+  document.querySelectorAll('.inst-year').forEach(el => {
+    el.textContent = texto;
+  });
 }
 
 function actualizarSubtituloApp() {
@@ -135,6 +167,12 @@ function leerConfigDesdeDOM() {
   state.montoAsignado = parsearImporte(document.getElementById('montoAsignado').value) || 0;
   const topeRaw = parsearImporte(document.getElementById('topeActa').value);
   state.topeActa = !isNaN(topeRaw) && topeRaw >= 0 ? topeRaw : 3000;
+  const inputLeyenda = document.getElementById('leyendaAnio');
+  if (inputLeyenda) {
+    const val = inputLeyenda.value.trim();
+    state.leyendaAnio = val || DEFAULT_STATE.leyendaAnio;
+  }
+  actualizarLeyendaImpresion();
   actualizarSubtituloApp();
 }
 
@@ -257,6 +295,8 @@ function prepararVistaImpresion() {
   const ciudadTexto = state.ciudadActa || 'San Miguel de Tucumán';
   const mostrarAuditoria = !state.ocultarAuditoria && String(state.auditoria || '').trim() !== '';
   const auditoriaTexto = mostrarAuditoria ? state.auditoria.trim() : '';
+
+  actualizarLeyendaImpresion();
 
   // Carátula
   const pCarAud = document.getElementById('pCaratulaAuditoria');
