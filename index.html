@@ -70,7 +70,7 @@
 
     .grid-config {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 12px;
     }
 
@@ -80,6 +80,23 @@
       font-weight: 600;
       color: var(--muted);
       margin-bottom: 4px;
+    }
+
+    .check-inline {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 5px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .check-inline input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+      cursor: pointer;
     }
 
     input[type="text"],
@@ -93,9 +110,11 @@
       background: #fff;
     }
 
-    input[readonly] {
+    input[readonly],
+    input:disabled {
       background: #f3f4f6;
-      color: #374151;
+      color: #6b7280;
+      cursor: not-allowed;
     }
 
     .summary-strip {
@@ -836,7 +855,7 @@
     <div class="header-bar">
       <div>
         <h1>Rendición de Caja Chica</h1>
-        <p>Auditoría Regional Tucumán — Todos los datos se guardan solo en tu navegador.</p>
+        <p id="subtituloApp">Auditoría Regional Tucumán — Todos los datos se guardan solo en tu navegador.</p>
       </div>
       <div class="actions" style="margin-top:0;">
         <button class="btn-secondary" id="btnToggleMovilidad" onclick="toggleMovilidad()">Movilidad</button>
@@ -844,7 +863,7 @@
       </div>
     </div>
 
-    <!-- Sección Caja Chica (SIN MODIFICAR) -->
+    <!-- Sección Caja Chica -->
     <div id="caja-chica-section">
       <!-- Configuración -->
       <div class="card">
@@ -859,12 +878,28 @@
             <input type="text" id="periodo" placeholder="Ej: Noviembre - Diciembre / 2026" oninput="guardarYRecalcular()" />
           </div>
           <div>
-            <label for="fechaActa">Fecha del Acta (automática de hoy)</label>
-            <input type="text" id="fechaActa" readonly />
+            <label for="fechaActa">Fecha del Acta</label>
+            <input type="date" id="fechaActa" oninput="guardarYRecalcular()" />
+            <label class="check-inline">
+              <input type="checkbox" id="usarFechaHoy" onchange="alternarFechaHoy()" />
+              Usar fecha de hoy (automática)
+            </label>
+          </div>
+          <div>
+            <label for="ciudadActa">Ciudad (Acta)</label>
+            <input type="text" id="ciudadActa" placeholder="Ej: San Miguel de Tucumán" oninput="guardarYRecalcular()" />
           </div>
           <div>
             <label for="responsable">Responsable</label>
             <input type="text" id="responsable" placeholder="Ej: Felipe Agustin Cruz" oninput="guardarYRecalcular()" />
+          </div>
+          <div>
+            <label for="auditoria">Auditoría / Dependencia</label>
+            <input type="text" id="auditoria" placeholder="Ej: Auditoria Regional Tucumán" oninput="guardarYRecalcular()" />
+            <label class="check-inline">
+              <input type="checkbox" id="ocultarAuditoria" onchange="guardarYRecalcular()" />
+              Ocultar auditoría en las 4 hojas
+            </label>
           </div>
           <div>
             <label for="montoAsignado">Monto Asignado ($)</label>
@@ -993,7 +1028,7 @@
       </div>
 
       <div class="caratula-center">
-        <div class="caratula-auditoria">AUDITORIA REGIONAL TUCUMÁN</div>
+        <div class="caratula-auditoria" id="pCaratulaAuditoria">AUDITORIA REGIONAL TUCUMÁN</div>
         <div class="caratula-desc">
           Rendición de Gastos de Funcionamiento<br>
           Correspondientes al mes de
@@ -1040,9 +1075,7 @@
               </div>
 
               <div class="doc-body">
-                <p>
-                  De acuerdo con las instrucciones recibidas, procedo a efectuar la rendición de gastos efectuados durante los meses de <strong id="pNotaPeriodo"></strong> para atender el funcionamiento de esta Auditoría Regional.
-                </p>
+                <p id="pNotaParrafo1"></p>
                 <p>
                   El total de las erogaciones alcanza la suma de <span id="pNotaTotal"></span>.-
                 </p>
@@ -1052,7 +1085,7 @@
                 <p>Sin otro particular saludo atentamente.</p>
               </div>
 
-              <div class="nota-auditoria-center">AUDITORÍA REGIONAL TUCUMÁN</div>
+              <div class="nota-auditoria-center" id="pNotaAuditoriaCenter">AUDITORÍA REGIONAL TUCUMÁN</div>
             </td>
           </tr>
         </tbody>
@@ -1061,7 +1094,7 @@
       <div class="firma-bloque">
         <div>...............................</div>
         <div id="pNotaResponsable"></div>
-        <div>Auditoria Regional Tucumán</div>
+        <div id="pNotaFirmaAuditoria">Auditoria Regional Tucumán</div>
       </div>
     </div>
 
@@ -1108,7 +1141,7 @@
       <div class="firma-bloque">
         <div>...............................</div>
         <div id="pActaResponsable"></div>
-        <div>Auditoria Regional Tucumán</div>
+        <div id="pActaFirmaAuditoria">Auditoria Regional Tucumán</div>
       </div>
     </div>
 
@@ -1116,7 +1149,7 @@
     <div class="print-page sheet-page">
       <div class="sheet-title">ANEXO II - RESOLUCION DE RECTORADO Nº 827/2015</div>
       <div class="sheet-meta">
-        AUDITORIA REGIONAL TUCUMAN<br>
+        <div id="pSheetAuditoria">AUDITORIA REGIONAL TUCUMAN</div>
         RESPONSABLE/<span id="pSheetResponsable"></span><br>
         CAJA CHICA Nº <span id="pSheetCaja"></span><br>
         ADELANTO: Fecha de cobro ………../……../………<br>
@@ -1188,12 +1221,17 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'caja_chica_web_v3';
+    const STORAGE_KEY = 'caja_chica_web_v4';
 
     const DEFAULT_STATE = {
       nroCaja: '6',
       periodo: 'Noviembre - Diciembre / 2026',
+      usarFechaHoy: true,
+      fechaActaCustom: '',
+      ciudadActa: 'San Miguel de Tucumán',
       responsable: 'Felipe Agustin Cruz',
+      auditoria: 'Auditoria Regional Tucumán',
+      ocultarAuditoria: false,
       montoAsignado: 300000,
       topeActa: 3000,
       filas: [
@@ -1203,13 +1241,26 @@
 
     let state = cargarEstado();
 
-    function obtenerFechaHoyTexto() {
+    function obtenerHoyISO() {
+      const hoy = new Date();
+      const yyyy = hoy.getFullYear();
+      const mm = String(hoy.getMonth() + 1).padStart(2, '0');
+      const dd = String(hoy.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function formatearFechaLarga(iso) {
       const meses = [
         'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
         'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'
       ];
-      const hoy = new Date();
-      return `${hoy.getDate()} de ${meses[hoy.getMonth()]} de ${hoy.getFullYear()}`;
+      if (!iso) {
+        const hoy = new Date();
+        return `${hoy.getDate()} de ${meses[hoy.getMonth()]} de ${hoy.getFullYear()}`;
+      }
+      const p = iso.split('-');
+      if (p.length !== 3) return iso;
+      return `${parseInt(p[2], 10)} de ${meses[parseInt(p[1], 10) - 1]} de ${p[0]}`;
     }
 
     function filaVacia() {
@@ -1238,8 +1289,10 @@
 
     function cargarEstado() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return JSON.parse(raw);
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('caja_chica_web_v3');
+        if (raw) {
+          return Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), JSON.parse(raw));
+        }
       } catch (e) {}
       return JSON.parse(JSON.stringify(DEFAULT_STATE));
     }
@@ -1298,19 +1351,66 @@
     function sincronizarInputsConfig() {
       document.getElementById('nroCaja').value = state.nroCaja || '';
       document.getElementById('periodo').value = state.periodo || '';
-      document.getElementById('fechaActa').value = obtenerFechaHoyTexto();
+      document.getElementById('usarFechaHoy').checked = state.usarFechaHoy !== false;
+      const inputFecha = document.getElementById('fechaActa');
+      if (state.usarFechaHoy !== false) {
+        inputFecha.value = obtenerHoyISO();
+        inputFecha.disabled = true;
+      } else {
+        inputFecha.value = state.fechaActaCustom || obtenerHoyISO();
+        inputFecha.disabled = false;
+      }
+      document.getElementById('ciudadActa').value = state.ciudadActa || 'San Miguel de Tucumán';
       document.getElementById('responsable').value = state.responsable || '';
+      document.getElementById('auditoria').value = state.auditoria !== undefined ? state.auditoria : 'Auditoria Regional Tucumán';
+      document.getElementById('ocultarAuditoria').checked = !!state.ocultarAuditoria;
+      document.getElementById('auditoria').disabled = !!state.ocultarAuditoria;
       document.getElementById('montoAsignado').value = state.montoAsignado ?? 300000;
       document.getElementById('topeActa').value = state.topeActa ?? 3000;
+      actualizarSubtituloApp();
+    }
+
+    function actualizarSubtituloApp() {
+      const el = document.getElementById('subtituloApp');
+      if (state.ocultarAuditoria || !String(state.auditoria || '').trim()) {
+        el.textContent = 'Todos los datos se guardan solo en tu navegador.';
+      } else {
+        el.textContent = `${state.auditoria.trim()} — Todos los datos se guardan solo en tu navegador.`;
+      }
+    }
+
+    function alternarFechaHoy() {
+      const checked = document.getElementById('usarFechaHoy').checked;
+      const inputFecha = document.getElementById('fechaActa');
+      state.usarFechaHoy = checked;
+      if (checked) {
+        inputFecha.value = obtenerHoyISO();
+        inputFecha.disabled = true;
+      } else {
+        inputFecha.value = state.fechaActaCustom || obtenerHoyISO();
+        inputFecha.disabled = false;
+      }
+      guardarEstado();
     }
 
     function leerConfigDesdeDOM() {
       state.nroCaja = document.getElementById('nroCaja').value.trim();
       state.periodo = document.getElementById('periodo').value.trim();
+      state.usarFechaHoy = document.getElementById('usarFechaHoy').checked;
+      if (!state.usarFechaHoy) {
+        state.fechaActaCustom = document.getElementById('fechaActa').value;
+      }
+      state.ciudadActa = document.getElementById('ciudadActa').value.trim();
       state.responsable = document.getElementById('responsable').value.trim();
+      state.ocultarAuditoria = document.getElementById('ocultarAuditoria').checked;
+      document.getElementById('auditoria').disabled = state.ocultarAuditoria;
+      if (!state.ocultarAuditoria) {
+        state.auditoria = document.getElementById('auditoria').value.trim();
+      }
       state.montoAsignado = parsearImporte(document.getElementById('montoAsignado').value) || 0;
       const topeRaw = parsearImporte(document.getElementById('topeActa').value);
       state.topeActa = !isNaN(topeRaw) && topeRaw >= 0 ? topeRaw : 3000;
+      actualizarSubtituloApp();
     }
 
     function crearElementoFila(fila, i) {
@@ -1427,19 +1527,34 @@
       const periodoRaw = state.periodo || '';
       const periodoMinuscula = periodoRaw.toLowerCase().replace(/\//g, ' ').replace(/\s+/g, ' ').trim();
       const totalFmtAR = formatearMonedaAR(totalGastado);
-      const fechaHoy = obtenerFechaHoyTexto();
+      const fechaISO = state.usarFechaHoy !== false ? obtenerHoyISO() : (state.fechaActaCustom || obtenerHoyISO());
+      const fechaLarga = formatearFechaLarga(fechaISO);
+      const ciudadTexto = state.ciudadActa || 'San Miguel de Tucumán';
+      const mostrarAuditoria = !state.ocultarAuditoria && String(state.auditoria || '').trim() !== '';
+      const auditoriaTexto = mostrarAuditoria ? state.auditoria.trim() : '';
 
       // Carátula
+      const pCarAud = document.getElementById('pCaratulaAuditoria');
+      pCarAud.textContent = auditoriaTexto.toUpperCase();
+      pCarAud.style.display = mostrarAuditoria ? 'block' : 'none';
       document.getElementById('pCaratulaPeriodo').textContent = periodoRaw;
       document.getElementById('pCaratulaTotal').textContent = 'Importe rendido ' + totalFmtAR;
 
       // Nota
-      document.getElementById('pNotaPeriodo').textContent = periodoMinuscula;
+      document.getElementById('pNotaParrafo1').innerHTML = mostrarAuditoria
+        ? `De acuerdo con las instrucciones recibidas, procedo a efectuar la rendición de gastos efectuados durante los meses de <strong>${escapeHtml(periodoMinuscula)}</strong> para atender el funcionamiento de esta Auditoría Regional.`
+        : `De acuerdo con las instrucciones recibidas, procedo a efectuar la rendición de gastos efectuados durante los meses de <strong>${escapeHtml(periodoMinuscula)}</strong> para atender el funcionamiento.`;
       document.getElementById('pNotaTotal').textContent = totalFmtAR;
+      const pNotaAudCenter = document.getElementById('pNotaAuditoriaCenter');
+      pNotaAudCenter.textContent = auditoriaTexto.toUpperCase();
+      pNotaAudCenter.style.display = mostrarAuditoria ? 'block' : 'none';
       document.getElementById('pNotaResponsable').textContent = state.responsable || '';
+      const pNotaFirmaAud = document.getElementById('pNotaFirmaAuditoria');
+      pNotaFirmaAud.textContent = auditoriaTexto;
+      pNotaFirmaAud.style.display = mostrarAuditoria ? 'block' : 'none';
 
-      // Acta (siempre con la fecha de hoy)
-      document.getElementById('pActaFecha').textContent = 'San Miguel de Tucumán, ' + fechaHoy + '.-';
+      // Acta
+      document.getElementById('pActaFecha').textContent = (ciudadTexto ? ciudadTexto + ', ' : '') + fechaLarga + '.-';
       const numeros = comprobantesActa
         .map(c => String(c.nroComp || '').trim())
         .filter(n => n !== '');
@@ -1448,8 +1563,9 @@
         numeros.length === 1 ? numeros[0] :
         numeros.slice(0, -1).join(', ') + ' y ' + numeros[numeros.length - 1];
 
+      const deLaCajaTexto = mostrarAuditoria ? ` de la caja ${auditoriaTexto}` : '';
       document.getElementById('pActaIntro').textContent =
-        `En virtud a lo dispuesto en el Art. 3° de la Resolución N° 827 del Rectorado de la UTN, dejamos expresa constancia que los comprobantes N°: ${textoNumeros} de la caja Auditoria Regional Tucumán. El Monto de los mismos se debe a gasto para el pago de:`;
+        `En virtud a lo dispuesto en el Art. 3° de la Resolución N° 827 del Rectorado de la UTN, dejamos expresa constancia que los comprobantes N°: ${textoNumeros}${deLaCajaTexto}. El Monto de los mismos se debe a gasto para el pago de:`;
 
       const listaEl = document.getElementById('pActaLista');
       if (comprobantesActa.length === 0) {
@@ -1464,8 +1580,14 @@
           .join('');
       }
       document.getElementById('pActaResponsable').textContent = state.responsable || '';
+      const pActaFirmaAud = document.getElementById('pActaFirmaAuditoria');
+      pActaFirmaAud.textContent = auditoriaTexto;
+      pActaFirmaAud.style.display = mostrarAuditoria ? 'block' : 'none';
 
       // Planilla Anexo II
+      const pSheetAud = document.getElementById('pSheetAuditoria');
+      pSheetAud.textContent = auditoriaTexto.toUpperCase();
+      pSheetAud.style.display = mostrarAuditoria ? 'block' : 'none';
       document.getElementById('pSheetResponsable').textContent = state.responsable || '';
       document.getElementById('pSheetCaja').textContent = state.nroCaja || '';
 
@@ -1509,7 +1631,9 @@
 
     function generarPDF() {
       leerConfigDesdeDOM();
-      document.getElementById('fechaActa').value = obtenerFechaHoyTexto();
+      if (state.usarFechaHoy !== false) {
+        document.getElementById('fechaActa').value = obtenerHoyISO();
+      }
       ordenarPorFecha();
       prepararVistaImpresion();
       const slug = (state.periodo || 'caja_chica').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
