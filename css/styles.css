@@ -1,0 +1,936 @@
+:root {
+  --primary: #1a56db;
+  --primary-hover: #1e429f;
+  --danger: #dc2626;
+  --danger-hover: #b91c1c;
+  --bg: #f3f4f6;
+  --card: #ffffff;
+  --border: #d1d5db;
+  --text: #111827;
+  --muted: #4b5563;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.app-container {
+  max-width: 1080px;
+  margin: 24px auto;
+  padding: 0 16px 48px;
+}
+
+.header-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.header-bar h1 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.header-bar p {
+  margin: 2px 0 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+}
+
+.card h2 {
+  margin: 0 0 12px;
+  font-size: 1.05rem;
+}
+
+.grid-config {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.check-inline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.check-inline input[type="checkbox"] {
+  width: auto;
+  margin: 0;
+  cursor: pointer;
+}
+
+input[type="text"],
+input[type="number"],
+input[type="date"],
+select {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 0.92rem;
+  background: #fff;
+}
+
+input[readonly],
+input:disabled {
+  background: #f3f4f6;
+  color: #6b7280;
+  cursor: not-allowed;
+}
+
+.summary-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.stat-box {
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.stat-box .label {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.stat-box .value {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.stat-box .value.negative { color: var(--danger); }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  border-radius: 6px;
+  padding: 9px 14px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: background 0.15s;
+}
+
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover { background: var(--primary-hover); }
+
+.btn-secondary { background: #e5e7eb; color: #111827; }
+.btn-secondary:hover { background: #d1d5db; }
+
+.btn-success { background: #15803d; color: #fff; }
+.btn-success:hover { background: #166534; }
+
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-danger:hover { background: var(--danger-hover); }
+
+.btn-small { padding: 5px 9px; font-size: 0.8rem; }
+
+.table-wrap { overflow-x: auto; }
+
+table.editor-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 720px;
+}
+
+table.editor-table th,
+table.editor-table td {
+  border: 1px solid #e5e7eb;
+  padding: 6px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+table.editor-table th {
+  background: #f9fafb;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.badge-acta {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1e40af;
+  white-space: nowrap;
+}
+
+/* ==================== ESTILOS MÓDULO MOVILIDAD ==================== */
+#movilidad-section {
+  display: none;
+}
+
+.mov-card {
+  background: #fff;
+  max-width: 440px;
+  margin: 0 auto 16px;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  border: 1px solid #e5e7eb;
+}
+
+.mov-card h2 {
+  margin: 0 0 16px;
+  font-size: 20px;
+  text-align: center;
+}
+
+.mov-card h3 {
+  margin: 0 0 10px;
+  font-size: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.mov-card label {
+  display: block;
+  font-weight: 600;
+  margin: 12px 0 4px;
+  font-size: 14px;
+  color: #202124;
+}
+
+.mov-card input,
+.mov-card textarea,
+.mov-card button {
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 16px;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid #dadce0;
+}
+
+.mov-card textarea {
+  resize: vertical;
+  min-height: 76px;
+  font-family: inherit;
+}
+
+.mov-presets {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.mov-preset-btn {
+  width: auto !important;
+  padding: 6px 10px !important;
+  font-size: 12px !important;
+  background: #e8f0fe;
+  color: #1967d2;
+  border: none !important;
+  border-radius: 16px !important;
+  cursor: pointer;
+}
+
+.mov-btn-guardar {
+  margin-top: 20px;
+  background: #1a73e8;
+  color: #fff;
+  border: none !important;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mov-btn-nuevo {
+  margin-top: 10px;
+  background: #fff;
+  color: #c5221f;
+  border: 1px solid #c5221f !important;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mov-btn-pdf {
+  margin-top: 10px;
+  background: #25D366;
+  color: #fff;
+  border: none !important;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mov-card button:disabled {
+  opacity: 0.6;
+}
+
+#movMsg {
+  margin-top: 12px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.mov-resultado-pdf {
+  margin-top: 14px;
+  display: none;
+  text-align: center;
+  font-size: 14px;
+}
+
+.mov-resultado-acciones {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.mov-btn-preview {
+  display: block;
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 8px;
+  background: #e8f0fe;
+  color: #1967d2;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid #d2e3fc;
+  cursor: pointer;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.mov-btn-wa {
+  display: block;
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 8px;
+  background: #25D366;
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.mov-lista-previa {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 13px;
+}
+
+.mov-lista-previa li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.mov-lista-previa .detalle {
+  flex: 1;
+  line-height: 1.3;
+}
+
+.mov-lista-previa .fecha {
+  font-weight: 700;
+  color: #1967d2;
+  margin-right: 4px;
+}
+
+.mov-lista-previa .monto {
+  font-weight: 700;
+  white-space: nowrap;
+  color: #202124;
+}
+
+.mov-total-box {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding-top: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #137333;
+}
+
+.mov-vacio {
+  text-align: center;
+  color: #5f6368;
+  font-size: 13px;
+  padding: 8px 0;
+}
+
+/* ==================== ESTILOS MÓDULO CONVENIOS ==================== */
+#convenios-section {
+  display: none;
+}
+
+.conv-add-taller {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.conv-add-taller input {
+  flex: 1;
+  min-width: 220px;
+}
+
+.conv-custom-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.conv-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #e8f0fe;
+  color: #1e40af;
+  border: 1px solid #bfdbfe;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.conv-chip button {
+  background: transparent;
+  color: #b91c1c;
+  padding: 0 2px;
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.conv-chip button:hover {
+  color: #7f1d1d;
+}
+
+table.conv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  min-width: 680px;
+}
+
+table.conv-table th,
+table.conv-table td {
+  border: 1px solid #000;
+  padding: 6px 8px;
+  vertical-align: middle;
+}
+
+table.conv-table th {
+  background: #e5e7eb;
+  font-weight: 700;
+  text-align: left;
+}
+
+table.conv-table td.num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+table.conv-table tr.conv-row-prov td {
+  background: #ffff00;
+  font-weight: 600;
+}
+
+.conv-btn-del {
+  background: transparent;
+  color: #b91c1c;
+  padding: 2px 6px;
+  font-size: 0.85rem;
+  border-radius: 4px;
+}
+
+.conv-btn-del:hover {
+  background: #fee2e2;
+}
+
+/* ==================== VISTA DE IMPRESIÓN / PDF ==================== */
+#print-area,
+#print-movilidad-area {
+  display: none;
+}
+
+/* --- Planilla Movilidad: Anexo III (FUERA de @media print para que html2pdf.js lo renderice igual) --- */
+.anexo3-page {
+  width: 210mm;
+  height: 296mm;
+  box-sizing: border-box;
+  background: #fff;
+  color: #000;
+  font-family: Arial, Helvetica, sans-serif;
+  padding: 12mm 14mm 14mm;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+
+.anexo3-header {
+  text-align: center;
+  font-size: 11pt;
+  line-height: 1.35;
+  margin-bottom: 10mm;
+}
+
+.anexo3-meta-wrap {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 5mm;
+  font-size: 10.5pt;
+}
+
+.anexo3-agente {
+  padding-bottom: 2px;
+}
+
+.anexo3-boxes {
+  border-collapse: collapse;
+}
+
+.anexo3-boxes td {
+  padding: 2px 6px;
+  font-size: 10pt;
+}
+
+.anexo3-boxes td.lbl {
+  text-align: right;
+  padding-right: 10px;
+}
+
+.anexo3-boxes td.val-box {
+  border: 1.5px solid #000;
+  width: 34mm;
+  height: 7mm;
+  text-align: center;
+}
+
+table.anexo3-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9.5pt;
+}
+
+table.anexo3-table th,
+table.anexo3-table td {
+  border: 1px solid #000;
+  padding: 2px 6px;
+  height: 6.4mm;
+  vertical-align: middle;
+}
+
+table.anexo3-table th {
+  text-align: center;
+  font-weight: normal;
+  font-size: 10pt;
+  height: 7.5mm;
+  border-top: 1.5px solid #000;
+  border-bottom: 1.5px solid #000;
+}
+
+table.anexo3-table td.imp {
+  text-align: right;
+  white-space: nowrap;
+  width: 34mm;
+}
+
+table.anexo3-table tr.total-anexo3 td {
+  height: 7.5mm;
+  font-size: 10pt;
+}
+
+table.anexo3-table td.total-empty {
+  border: none;
+}
+
+table.anexo3-table td.total-lbl-box {
+  text-align: center;
+  width: 58mm;
+  border: 1.5px solid #000;
+}
+
+table.anexo3-table td.total-val-box {
+  text-align: right;
+  border: 1.5px solid #000;
+  white-space: nowrap;
+}
+
+.anexo3-firmas {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 14mm;
+  padding: 0 12mm;
+}
+
+.anexo3-firma-box {
+  width: 66mm;
+}
+
+.anexo3-firma-title {
+  border: 1.5px solid #000;
+  border-bottom: none;
+  text-align: center;
+  font-size: 9.5pt;
+  padding: 2px 4px;
+}
+
+.anexo3-firma-area {
+  border: 1.5px solid #000;
+  height: 20mm;
+}
+
+.anexo3-firma-caption {
+  margin-top: 3px;
+  font-size: 10pt;
+  text-align: center;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  body {
+    background: #fff;
+    color: #000;
+    margin: 0;
+    padding: 0;
+  }
+
+  .app-container {
+    display: none !important;
+  }
+
+  #print-area {
+    display: block !important;
+  }
+
+  body.printing-movilidad #print-area {
+    display: none !important;
+  }
+
+  body.printing-movilidad #print-movilidad-area {
+    display: block !important;
+  }
+
+  .print-page {
+    width: 210mm;
+    min-height: 296mm;
+    padding: 15mm 18mm 16mm;
+    box-sizing: border-box;
+    position: relative;
+    color: #000;
+    break-after: page;
+    page-break-after: always;
+    break-inside: avoid;
+  }
+
+  .print-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  /* Tabla envolvente para repetir la cabecera institucional en cada hoja */
+  table.doc-layout {
+    width: 100%;
+    border-collapse: collapse;
+    border: none;
+  }
+
+  table.doc-layout thead {
+    display: table-header-group;
+  }
+
+  table.doc-layout td,
+  table.doc-layout th {
+    border: none;
+    padding: 0;
+    vertical-align: top;
+  }
+
+  /* --- Página 1: Carátula --- */
+  .caratula-page {
+    font-family: "Times New Roman", Times, Georgia, serif;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 296mm;
+  }
+
+  .caratula-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding-top: 8mm;
+  }
+
+  .caratula-cent {
+    font-size: 36pt;
+    line-height: 1;
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 4px;
+    margin-bottom: 16px;
+  }
+
+  .caratula-cent-sub {
+    font-size: 16pt;
+    line-height: 1.25;
+  }
+
+  .caratula-utn-right {
+    font-size: 11pt;
+    line-height: 1.2;
+    color: #333;
+    text-align: left;
+    padding-top: 4px;
+  }
+
+  .caratula-hr {
+    border: none;
+    border-top: 1.5px solid #000;
+    margin: 18px 0;
+    width: 100%;
+  }
+
+  .caratula-center {
+    text-align: center;
+    padding: 20mm 0;
+  }
+
+  .caratula-auditoria {
+    font-size: 22pt;
+    letter-spacing: 0.4px;
+    margin-bottom: 10px;
+  }
+
+  .caratula-desc {
+    font-size: 18pt;
+    line-height: 1.35;
+    margin-bottom: 28px;
+  }
+
+  .caratula-periodo {
+    font-size: 19pt;
+    font-weight: bold;
+  }
+
+  .caratula-bottom {
+    text-align: center;
+    font-size: 21pt;
+    padding-bottom: 18mm;
+  }
+
+  /* --- Cabecera institucional fija (Nota y Acta) --- */
+  .inst-header-wrap {
+    font-family: Arial, Helvetica, sans-serif;
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+    border-bottom: 1.5px solid #000;
+  }
+
+  .inst-year {
+    text-align: right;
+    font-size: 8.5pt;
+    font-style: italic;
+    margin-bottom: 8px;
+  }
+
+  .inst-logos {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+  }
+
+  .inst-logos img {
+    display: block;
+  }
+
+  /* --- Página 2: Nota y Página 3: Acta --- */
+  .nota-page,
+  .acta-page {
+    font-family: Arial, Helvetica, sans-serif;
+    display: block;
+    height: 296mm;
+  }
+
+  .doc-to {
+    font-size: 11.5pt;
+    line-height: 1.45;
+    margin: 18px 0 28px;
+    padding-left: 16mm;
+  }
+
+  .doc-body {
+    font-size: 11pt;
+    line-height: 1.55;
+    text-align: justify;
+  }
+
+  .doc-body p {
+    margin: 0 0 18px;
+    text-indent: 20mm;
+  }
+
+  .nota-auditoria-center {
+    text-align: center;
+    font-weight: bold;
+    font-size: 11.5pt;
+    margin-top: 34px;
+  }
+
+  .firma-bloque {
+    position: absolute;
+    bottom: 22mm;
+    right: 24mm;
+    text-align: center;
+    font-size: 10.5pt;
+    line-height: 1.35;
+    min-width: 180px;
+  }
+
+  /* --- Página 3: Acta --- */
+  .acta-fecha {
+    text-align: right;
+    font-size: 10.5pt;
+    margin: 10px 0 14px;
+  }
+
+  .acta-titulo {
+    text-align: center;
+    font-size: 13pt;
+    font-weight: bold;
+    text-decoration: underline;
+    margin: 0 0 20px;
+  }
+
+  .acta-lista {
+    font-family: "Times New Roman", Times, Georgia, serif;
+    font-size: 10.5pt;
+    line-height: 1.4;
+    margin-top: 14px;
+  }
+
+  .acta-lista p {
+    margin: 0 0 2px;
+    text-indent: 0;
+  }
+
+  /* --- Página 4: Planilla Anexo II --- */
+  .sheet-page {
+    font-family: Arial, Helvetica, sans-serif;
+    padding: 12mm 12mm;
+    min-height: 296mm;
+    height: auto;
+  }
+
+  .sheet-title {
+    text-align: center;
+    font-size: 9pt;
+    margin-bottom: 14px;
+  }
+
+  .sheet-meta {
+    font-size: 7.5pt;
+    line-height: 1.75;
+    margin-bottom: 6px;
+  }
+
+  table.print-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8pt;
+  }
+
+  table.print-table th,
+  table.print-table td {
+    border: 1px solid #000;
+    padding: 3.5px 5px;
+    vertical-align: middle;
+  }
+
+  table.print-table th {
+    text-align: center;
+    font-weight: bold;
+    font-size: 7.2pt;
+    line-height: 1.15;
+  }
+
+  table.print-table td.num {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  table.print-table td.center {
+    text-align: center;
+  }
+
+  table.print-table td.sign {
+    text-align: left;
+    width: 16px;
+    border-right: none;
+  }
+
+  table.print-table td.total-label {
+    text-align: center;
+    font-weight: normal;
+  }
+
+  table.print-table tr.total-row td {
+    font-size: 7.8pt;
+  }
+}
