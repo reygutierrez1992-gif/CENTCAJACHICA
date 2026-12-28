@@ -3,6 +3,11 @@ const MOV_STORAGE_KEY = 'movilidad_carga_v1';
 const MOV_AGENTE_KEY = 'movilidad_agente_v1';
 const MOV_MAX_FILAS_ANEXO3 = 24;
 const tieneGAS = (typeof google !== 'undefined' && google.script && google.script.run);
+let movEditandoId = null;
+
+function movGenerarId() {
+  return 'mov_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+}
 
 function movCargarAgente() {
   try {
@@ -53,7 +58,16 @@ function movFormatearPesos(num) {
 function movLeerLocal() {
   try {
     const raw = localStorage.getItem(MOV_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
+    const lista = raw ? JSON.parse(raw) : [];
+    let modificado = false;
+    lista.forEach((item, idx) => {
+      if (!item.id) {
+        item.id = 'mov_legacy_' + idx + '_' + Date.now();
+        modificado = true;
+      }
+    });
+    if (modificado) movGuardarLocal(lista);
+    return lista;
   } catch (e) {
     return [];
   }
@@ -73,7 +87,7 @@ function movObtenerPreviaLocal() {
     const fechaStr = p.length === 3 ? `${p[2]}/${p[1]}/${p[0].slice(-2)}` : '';
     const imp = Number(f.importe) || 0;
     total += imp;
-    return { fecha: fechaStr, descripcion: f.descripcion, importe: imp };
+    return { id: f.id, fechaISO: f.fechaISO, fecha: fechaStr, descripcion: f.descripcion, importe: imp };
   });
   return { items, total };
 }
@@ -94,14 +108,69 @@ function movRenderizarPrevia(data) {
   }
 
   lista.innerHTML = items.map(function(item) {
-    return '<li>' +
+    const editandoClase = (item.id && item.id === movEditandoId) ? ' class="mov-item-editing"' : '';
+    const accionesHtml = (!tieneGAS && item.id)
+      ? '<span class="mov-item-actions">' +
+          '<button type="button" class="mov-btn-edit" onclick="movEditarFila(\'' + escapeAttr(item.id) + '\')" title="Editar traslado">✎</button>' +
+          '<button type="button" class="mov-btn-del" onclick="movEliminarFila(\'' + escapeAttr(item.id) + '\')" title="Eliminar traslado">✕</button>' +
+        '</span>'
+      : '';
+    return '<li' + editandoClase + '>' +
       '<div class="detalle"><span class="fecha">' + escapeHtml(item.fecha) + '</span> ' + escapeHtml(item.descripcion) + '</div>' +
-      '<div class="monto">' + movFormatearPesos(item.importe) + '</div>' +
+      '<div class="mov-item-right">' +
+        '<div class="monto">' + movFormatearPesos(item.importe) + '</div>' +
+        accionesHtml +
+      '</div>' +
     '</li>';
   }).join('');
 
   totalMonto.textContent = movFormatearPesos(data.total);
   totalBox.style.display = 'flex';
+}
+
+function movEditarFila(id) {
+  const filas = movLeerLocal();
+  const item = filas.find(f => f.id === id);
+  if (!item) return;
+
+  movEditandoId = id;
+  document.getElementById('movFecha').value = item.fechaISO || '';
+  document.getElementById('movDescripcion').value = item.descripcion || '';
+  document.getElementById('movImporte').value = item.importe !== undefined ? item.importe : '';
+  document.getElementById('movBtnGuardar').textContent = 'Guardar cambios';
+  document.getElementById('movBtnCancelarEdicion').style.display = 'block';
+
+  const msg = document.getElementById('movMsg');
+  msg.style.color = '#1967d2';
+  msg.textContent = 'Editando traslado seleccionado...';
+
+  movRenderizarPrevia(movObtenerPreviaLocal());
+  document.getElementById('movForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function movCancelarEdicion() {
+  movEditandoId = null;
+  document.getElementById('movBtnGuardar').textContent = 'Guardar y ordenar';
+  document.getElementById('movBtnCancelarEdicion').style.display = 'none';
+  document.getElementById('movDescripcion').value = '';
+  document.getElementById('movImporte').value = '';
+  document.getElementById('movFecha').valueAsDate = new Date();
+  document.getElementById('movMsg').textContent = '';
+  movRenderizarPrevia(movObtenerPreviaLocal());
+}
+
+function movEliminarFila(id) {
+  if (!confirm('¿Querés eliminar este traslado?')) return;
+  const filas = movLeerLocal().filter(f => f.id !== id);
+  movGuardarLocal(filas);
+  if (movEditandoId === id) {
+    movCancelarEdicion();
+  } else {
+    movRenderizarPrevia(movObtenerPreviaLocal());
+  }
+  const msg = document.getElementById('movMsg');
+  msg.style.color = '#1a73e8';
+  msg.textContent = '✓ Traslado eliminado.';
 }
 
 function movCargarPrevia() {
@@ -156,12 +225,24 @@ document.getElementById('movForm').addEventListener('submit', function(e) {
       msg.textContent = 'Error: Completá fecha, descripción e importe válido.';
     } else {
       const filas = movLeerLocal();
-      filas.push({ fechaISO: datos.fecha, descripcion: datos.descripcion.trim(), importe: monto });
+      if (movEditandoId) {
+        const idx = filas.findIndex(f => f.id === movEditandoId);
+        if (idx !== -1) {
+          filas[idx] = { id: movEditandoId, fechaISO: datos.fecha, descripcion: datos.descripcion.trim(), importe: monto };
+        }
+        movEditandoId = null;
+        document.getElementById('movBtnCancelarEdicion').style.display = 'none';
+        document.getElementById('movDescripcion').value = '';
+        msg.style.color = '#137333';
+        msg.textContent = '✓ Traslado actualizado y ordenado por fecha.';
+      } else {
+        filas.push({ id: movGenerarId(), fechaISO: datos.fecha, descripcion: datos.descripcion.trim(), importe: monto });
+        msg.style.color = '#137333';
+        msg.textContent = '✓ Guardado y ordenado por fecha.';
+      }
       movGuardarLocal(filas);
       movRenderizarPrevia(movObtenerPreviaLocal());
       document.getElementById('movImporte').value = '';
-      msg.style.color = '#137333';
-      msg.textContent = '✓ Guardado y ordenado por fecha.';
     }
     btn.textContent = 'Guardar y ordenar';
     movSetBotonesBloqueados(false);
@@ -181,6 +262,9 @@ document.getElementById('movBtnNuevo').addEventListener('click', function() {
   box.style.display = 'none';
 
   const finalizarBorrado = function() {
+    movEditandoId = null;
+    document.getElementById('movBtnGuardar').textContent = 'Guardar y ordenar';
+    document.getElementById('movBtnCancelarEdicion').style.display = 'none';
     document.getElementById('movDescripcion').value = '';
     document.getElementById('movImporte').value = '';
     document.getElementById('movFecha').valueAsDate = new Date();

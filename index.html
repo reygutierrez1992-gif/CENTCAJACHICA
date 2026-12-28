@@ -90,6 +90,17 @@
             <div class="value" id="statActaCount">0</div>
           </div>
         </div>
+
+        <div class="leyenda-toggle-wrap">
+          <button type="button" class="btn-leyenda-toggle" id="btnToggleLeyenda" onclick="alternarPanelLeyenda()">⚙ Editar leyenda oficial del año</button>
+          <div id="panelLeyendaAnio" class="leyenda-panel" style="display:none;">
+            <label for="leyendaAnio">Leyenda oficial del encabezado (Nota y Acta)</label>
+            <div class="leyenda-input-row">
+              <input type="text" id="leyendaAnio" placeholder="Ej: “2026 – AÑO DE LA GRANDEZA ARGENTINA”" oninput="guardarYRecalcular()" />
+              <button type="button" class="btn-secondary btn-small" onclick="restaurarLeyendaDefault()">Restaurar</button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- Tabla de Gastos -->
@@ -142,6 +153,7 @@
           <input type="number" id="movImporte" step="0.01" inputmode="decimal" placeholder="Ej: 5600" required>
 
           <button type="submit" id="movBtnGuardar" class="mov-btn-guardar">Guardar y ordenar</button>
+          <button type="button" id="movBtnCancelarEdicion" class="mov-btn-cancelar" style="display:none;" onclick="movCancelarEdicion()">Cancelar edición</button>
           <button type="button" id="movBtnNuevo" class="mov-btn-nuevo">Nuevo (borrar planilla anterior)</button>
           <button type="button" id="movBtnPdf" class="mov-btn-pdf">Generar PDF</button>
         </form>
