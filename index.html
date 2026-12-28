@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rendición de Caja Chica — Auditoría Regional Tucumán</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <style>
     :root {
       --primary: #1a56db;
@@ -101,7 +102,8 @@
 
     input[type="text"],
     input[type="number"],
-    input[type="date"] {
+    input[type="date"],
+    select {
       width: 100%;
       padding: 8px 10px;
       border: 1px solid var(--border);
@@ -166,6 +168,9 @@
 
     .btn-secondary { background: #e5e7eb; color: #111827; }
     .btn-secondary:hover { background: #d1d5db; }
+
+    .btn-success { background: #15803d; color: #fff; }
+    .btn-success:hover { background: #166534; }
 
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-danger:hover { background: var(--danger-hover); }
@@ -407,6 +412,59 @@
       color: #5f6368;
       font-size: 13px;
       padding: 8px 0;
+    }
+
+    /* ==================== ESTILOS MÓDULO CONVENIOS ==================== */
+    #convenios-section {
+      display: none;
+    }
+
+    table.conv-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      min-width: 680px;
+    }
+
+    table.conv-table th,
+    table.conv-table td {
+      border: 1px solid #000;
+      padding: 6px 8px;
+      vertical-align: middle;
+    }
+
+    table.conv-table th {
+      background: #e5e7eb;
+      font-weight: 700;
+      text-align: left;
+    }
+
+    table.conv-table td.num {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    table.conv-table tr.conv-row-prov td {
+      background: #ffff00;
+      font-weight: 600;
+    }
+
+    table.conv-table tr.conv-spacer td {
+      border: none;
+      height: 16px;
+      background: transparent;
+    }
+
+    .conv-btn-del {
+      background: transparent;
+      color: #b91c1c;
+      padding: 2px 6px;
+      font-size: 0.85rem;
+      border-radius: 4px;
+    }
+
+    .conv-btn-del:hover {
+      background: #fee2e2;
     }
 
     /* ==================== VISTA DE IMPRESIÓN / PDF ==================== */
@@ -858,7 +916,8 @@
         <p id="subtituloApp">Auditoría Regional Tucumán — Todos los datos se guardan solo en tu navegador.</p>
       </div>
       <div class="actions" style="margin-top:0;">
-        <button class="btn-secondary" id="btnToggleMovilidad" onclick="toggleMovilidad()">Movilidad</button>
+        <button class="btn-secondary" id="btnToggleConvenios" onclick="mostrarSeccion('convenios')">Convenios</button>
+        <button class="btn-secondary" id="btnToggleMovilidad" onclick="mostrarSeccion('movilidad')">Movilidad</button>
         <button class="btn-primary" id="btnGenerarPdf" onclick="generarPDF()">Generar / Descargar PDF</button>
       </div>
     </div>
@@ -1000,6 +1059,77 @@
           <span>TOTAL</span>
           <span id="movTotalMonto">$ 0,00</span>
         </div>
+      </div>
+    </div>
+
+    <!-- ==================== SECCIÓN CONVENIOS ==================== -->
+    <div id="convenios-section">
+      <div class="card">
+        <h2>1. Configuración y Valores Unitarios (Editables)</h2>
+        <div class="grid-config">
+          <div>
+            <label for="convTituloMes">Título / Mes del archivo Excel</label>
+            <input type="text" id="convTituloMes" placeholder="Ej: NOVIEMBRE 2026" oninput="convGuardarConfig()" />
+          </div>
+          <div>
+            <label for="convCentUp">DEPOSITO CENT 100% — UP ($)</label>
+            <input type="number" id="convCentUp" step="0.01" oninput="convGuardarConfig()" />
+          </div>
+          <div>
+            <label for="convCentVtjl">DEPOSITO CENT 100% — VTJL ($)</label>
+            <input type="number" id="convCentVtjl" step="0.01" oninput="convGuardarConfig()" />
+          </div>
+          <div>
+            <label for="convProvUp">DEPOSITO PROVINCIAL — UP ($)</label>
+            <input type="number" id="convProvUp" step="0.01" oninput="convGuardarConfig()" />
+          </div>
+          <div>
+            <label for="convProvVtjl">DEPOSITO PROVINCIAL — VTJL ($)</label>
+            <input type="number" id="convProvVtjl" step="0.01" oninput="convGuardarConfig()" />
+          </div>
+        </div>
+        <label class="check-inline" style="margin-top:10px;">
+          <input type="checkbox" id="convOmitirVacios" onchange="convGuardarConfig()" />
+          Omitir talleres sin ventas en la vista previa y en el Excel
+        </label>
+      </div>
+
+      <div class="card">
+        <h2>2. Cargar Ventas por Taller y Fecha</h2>
+        <form id="convForm" onsubmit="convAgregarRegistro(event)">
+          <div class="grid-config">
+            <div>
+              <label for="convTaller">Taller</label>
+              <select id="convTaller" required>
+                <option value="REVESA 120_029">REVESA 120_029</option>
+                <option value="TECNOBUS 120_047">TECNOBUS 120_047</option>
+                <option value="TECNOBUS 120_246">TECNOBUS 120_246</option>
+              </select>
+            </div>
+            <div>
+              <label for="convFecha">Fecha</label>
+              <input type="date" id="convFecha" required />
+            </div>
+            <div>
+              <label for="convUp">Cantidad UP</label>
+              <input type="number" id="convUp" min="0" step="1" placeholder="Ej: 600" required />
+            </div>
+            <div>
+              <label for="convVtjl">Cantidad VTJL</label>
+              <input type="number" id="convVtjl" min="0" step="1" placeholder="Ej: 100" required />
+            </div>
+          </div>
+          <div class="actions">
+            <button type="submit" class="btn-primary">Agregar fecha</button>
+            <button type="button" class="btn-success" onclick="convExportarExcel()">Exportar a Excel (.xlsx)</button>
+            <button type="button" class="btn-danger" onclick="convBorrarTodo()">Borrar todo</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>3. Vista Previa de Convenios</h2>
+        <div class="table-wrap" id="convPreviewWrap"></div>
       </div>
     </div>
   </div>
@@ -1240,6 +1370,33 @@
     };
 
     let state = cargarEstado();
+    let seccionActiva = 'caja';
+
+    function mostrarSeccion(destino) {
+      const cajaSec = document.getElementById('caja-chica-section');
+      const movSec = document.getElementById('movilidad-section');
+      const convSec = document.getElementById('convenios-section');
+      const btnMov = document.getElementById('btnToggleMovilidad');
+      const btnConv = document.getElementById('btnToggleConvenios');
+      const btnPdf = document.getElementById('btnGenerarPdf');
+
+      if (destino === seccionActiva) {
+        seccionActiva = 'caja';
+      } else {
+        seccionActiva = destino;
+      }
+
+      cajaSec.style.display = seccionActiva === 'caja' ? 'block' : 'none';
+      movSec.style.display = seccionActiva === 'movilidad' ? 'block' : 'none';
+      convSec.style.display = seccionActiva === 'convenios' ? 'block' : 'none';
+
+      btnMov.textContent = seccionActiva === 'movilidad' ? '← Volver a Caja Chica' : 'Movilidad';
+      btnConv.textContent = seccionActiva === 'convenios' ? '← Volver a Caja Chica' : 'Convenios';
+      btnPdf.style.display = seccionActiva === 'caja' ? '' : 'none';
+
+      if (seccionActiva === 'movilidad') movCargarPrevia();
+      if (seccionActiva === 'convenios') convRender();
+    }
 
     function obtenerHoyISO() {
       const hoy = new Date();
@@ -1341,7 +1498,6 @@
       return limpio;
     }
 
-    // Foja y Nº de Comprobante no son obligatorios para entrar al Acta Mayor
     function entraEnActa(fila, tope) {
       const detalle = String(fila.detalle || '').trim().toLowerCase();
       const importe = parsearImporte(fila.importe);
@@ -1689,27 +1845,6 @@
 
     movCargarAgente();
 
-    function toggleMovilidad() {
-      const cajaSec = document.getElementById('caja-chica-section');
-      const movSec = document.getElementById('movilidad-section');
-      const btn = document.getElementById('btnToggleMovilidad');
-      const btnPdf = document.getElementById('btnGenerarPdf');
-      const mostrandoMov = movSec.style.display === 'block';
-
-      if (mostrandoMov) {
-        movSec.style.display = 'none';
-        cajaSec.style.display = 'block';
-        btn.textContent = 'Movilidad';
-        btnPdf.style.display = '';
-      } else {
-        cajaSec.style.display = 'none';
-        movSec.style.display = 'block';
-        btn.textContent = '← Volver a Caja Chica';
-        btnPdf.style.display = 'none';
-        movCargarPrevia();
-      }
-    }
-
     document.getElementById('movFecha').valueAsDate = new Date();
 
     function movSetDesc(texto) {
@@ -1989,7 +2124,6 @@
             text: 'Planilla de movilidad (' + fechaArchivo + ')'
           });
         } else {
-          // Respaldo para PC o navegadores sin soporte de compartir archivos
           const urlDescarga = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = urlDescarga;
@@ -2053,7 +2187,6 @@
           return;
         }
 
-        // Abre el diálogo de impresión/PDF
         movAbrirVistaPreviaAnexo3();
 
         msg.style.color = '#137333';
@@ -2068,6 +2201,325 @@
         movSetBotonesBloqueados(false);
       }
     });
+
+    /* ==================== LÓGICA MÓDULO CONVENIOS ==================== */
+    const CONV_STORAGE_KEY = 'convenios_web_v1';
+    const CONV_TALLERES = ['REVESA 120_029', 'TECNOBUS 120_047', 'TECNOBUS 120_246'];
+    const CONV_MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+    const CONV_DEFAULT = {
+      tituloMes: 'NOVIEMBRE 2026',
+      centUp: 4600,
+      centVtjl: 11100,
+      provUp: 10.5,
+      provVtjl: 28,
+      omitirVacios: true,
+      registros: []
+    };
+
+    let convState = convCargar();
+
+    function convCargar() {
+      try {
+        const raw = localStorage.getItem(CONV_STORAGE_KEY);
+        if (raw) {
+          return Object.assign(JSON.parse(JSON.stringify(CONV_DEFAULT)), JSON.parse(raw));
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(CONV_DEFAULT));
+    }
+
+    function convGuardar() {
+      try {
+        localStorage.setItem(CONV_STORAGE_KEY, JSON.stringify(convState));
+      } catch (e) {}
+    }
+
+    function convSincronizarInputs() {
+      document.getElementById('convTituloMes').value = convState.tituloMes || '';
+      document.getElementById('convCentUp').value = convState.centUp;
+      document.getElementById('convCentVtjl').value = convState.centVtjl;
+      document.getElementById('convProvUp').value = convState.provUp;
+      document.getElementById('convProvVtjl').value = convState.provVtjl;
+      document.getElementById('convOmitirVacios').checked = convState.omitirVacios !== false;
+      document.getElementById('convFecha').value = obtenerHoyISO();
+    }
+
+    function convGuardarConfig() {
+      convState.tituloMes = document.getElementById('convTituloMes').value.trim();
+      convState.centUp = parseFloat(document.getElementById('convCentUp').value) || 0;
+      convState.centVtjl = parseFloat(document.getElementById('convCentVtjl').value) || 0;
+      convState.provUp = parseFloat(document.getElementById('convProvUp').value) || 0;
+      convState.provVtjl = parseFloat(document.getElementById('convProvVtjl').value) || 0;
+      convState.omitirVacios = document.getElementById('convOmitirVacios').checked;
+      convGuardar();
+      convRender();
+    }
+
+    function convAgregarRegistro(e) {
+      e.preventDefault();
+      const taller = document.getElementById('convTaller').value;
+      const fechaISO = document.getElementById('convFecha').value;
+      const up = parseFloat(document.getElementById('convUp').value) || 0;
+      const vtjl = parseFloat(document.getElementById('convVtjl').value) || 0;
+
+      if (!taller || !fechaISO) return;
+
+      convState.registros.push({
+        id: Date.now() + Math.random(),
+        taller,
+        fechaISO,
+        up,
+        vtjl
+      });
+      convGuardar();
+
+      document.getElementById('convUp').value = '';
+      document.getElementById('convVtjl').value = '';
+      convRender();
+    }
+
+    function convEliminarRegistro(id) {
+      convState.registros = convState.registros.filter(r => r.id !== id);
+      convGuardar();
+      convRender();
+    }
+
+    function convBorrarTodo() {
+      if (convState.registros.length === 0) return;
+      if (!confirm('¿Querés borrar todas las fechas y ventas cargadas en Convenios?')) return;
+      convState.registros = [];
+      convGuardar();
+      convRender();
+    }
+
+    function convFormatearFechaCorta(iso) {
+      if (!iso) return '';
+      const p = iso.split('-');
+      if (p.length !== 3) return iso;
+      const dd = p[2];
+      const m = parseInt(p[1], 10) - 1;
+      return `${dd}-${CONV_MESES_CORTOS[m] || p[1]}`;
+    }
+
+    function convRender() {
+      const wrap = document.getElementById('convPreviewWrap');
+      let html = '';
+      let hayAlgunBloque = false;
+
+      CONV_TALLERES.forEach(taller => {
+        const items = convState.registros
+          .filter(r => r.taller === taller)
+          .sort((a, b) => a.fechaISO.localeCompare(b.fechaISO));
+
+        if (convState.omitirVacios && items.length === 0) return;
+        hayAlgunBloque = true;
+
+        html += '<table class="conv-table" style="margin-bottom:20px;">';
+        html += '<thead><tr>' +
+          '<th style="width:28%;">' + escapeHtml(taller) + '</th>' +
+          '<th style="width:16%;">FECHA</th>' +
+          '<th style="width:18%;">UP</th>' +
+          '<th style="width:18%;">VTJL</th>' +
+          '<th style="width:16%;">TOTAL</th>' +
+          '<th style="width:4%; text-align:center;"></th>' +
+        '</tr></thead><tbody>';
+
+        if (items.length === 0) {
+          html += '<tr><td colspan="6" style="text-align:center; color:#6b7280;">Sin ventas cargadas</td></tr>';
+        } else {
+          items.forEach(it => {
+            const centUp = it.up * convState.centUp;
+            const centVtjl = it.vtjl * convState.centVtjl;
+            const centTot = centUp + centVtjl;
+
+            const provUp = it.up * convState.provUp;
+            const provVtjl = it.vtjl * convState.provVtjl;
+            const provTot = provUp + provVtjl;
+
+            html += '<tr>' +
+              '<td></td>' +
+              '<td class="num">' + escapeHtml(convFormatearFechaCorta(it.fechaISO)) + '</td>' +
+              '<td class="num">' + it.up + '</td>' +
+              '<td class="num">' + it.vtjl + '</td>' +
+              '<td class="num"></td>' +
+              '<td style="text-align:center;"><button type="button" class="conv-btn-del" onclick="convEliminarRegistro(' + it.id + ')" title="Quitar">✕</button></td>' +
+            '</tr>';
+
+            html += '<tr>' +
+              '<td>DEPOSITO CENT 100%</td>' +
+              '<td></td>' +
+              '<td class="num">' + formatearMonedaAR(centUp) + '</td>' +
+              '<td class="num">' + formatearMonedaAR(centVtjl) + '</td>' +
+              '<td class="num">' + formatearMonedaAR(centTot) + '</td>' +
+              '<td></td>' +
+            '</tr>';
+
+            html += '<tr class="conv-row-prov">' +
+              '<td>DEPOSITO PROVINCIAL</td>' +
+              '<td></td>' +
+              '<td class="num">' + formatearMonedaAR(provUp) + '</td>' +
+              '<td class="num">' + formatearMonedaAR(provVtjl) + '</td>' +
+              '<td class="num">' + formatearMonedaAR(provTot) + '</td>' +
+              '<td></td>' +
+            '</tr>';
+          });
+        }
+
+        html += '</tbody></table>';
+      });
+
+      if (!hayAlgunBloque) {
+        html = '<div style="text-align:center; color:#6b7280; padding:16px;">No hay ventas cargadas todavía.</div>';
+      }
+
+      wrap.innerHTML = html;
+    }
+
+    async function convExportarExcel() {
+      if (typeof ExcelJS === 'undefined') {
+        alert('No se pudo cargar la librería de Excel. Verificá tu conexión a internet.');
+        return;
+      }
+
+      const talleresAExportar = CONV_TALLERES.filter(t => {
+        if (!convState.omitirVacios) return true;
+        return convState.registros.some(r => r.taller === t);
+      });
+
+      if (talleresAExportar.length === 0) {
+        alert('No hay ventas cargadas para exportar.');
+        return;
+      }
+
+      const wb = new ExcelJS.Workbook();
+      const ws = wb.addWorksheet('Convenios');
+
+      ws.columns = [
+        { width: 24 }, // A: Taller / Conceptos
+        { width: 14 }, // B: Fecha
+        { width: 18 }, // C: UP
+        { width: 18 }, // D: VTJL
+        { width: 18 }  // E: TOTAL
+      ];
+
+      const bordeFino = {
+        top: { style: 'thin', color: { argb: 'FF000000' } },
+        left: { style: 'thin', color: { argb: 'FF000000' } },
+        bottom: { style: 'thin', color: { argb: 'FF000000' } },
+        right: { style: 'thin', color: { argb: 'FF000000' } }
+      };
+
+      const rellenoAmarillo = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FFFFFF00' }
+      };
+
+      const formatoMoneda = '"$" #,##0.00';
+      let r = 1;
+
+      talleresAExportar.forEach((taller, idxTaller) => {
+        const items = convState.registros
+          .filter(reg => reg.taller === taller)
+          .sort((a, b) => a.fechaISO.localeCompare(b.fechaISO));
+
+        // Encabezado del taller
+        const headerRow = ws.getRow(r);
+        headerRow.getCell(1).value = taller;
+        headerRow.getCell(2).value = 'FECHA';
+        headerRow.getCell(3).value = 'UP';
+        headerRow.getCell(4).value = 'VTJL';
+        headerRow.getCell(5).value = 'TOTAL';
+        for (let c = 1; c <= 5; c++) {
+          const cell = headerRow.getCell(c);
+          cell.font = { name: 'Calibri', size: 11 };
+          cell.border = bordeFino;
+          cell.alignment = { vertical: 'middle', horizontal: 'left' };
+        }
+        r++;
+
+        items.forEach(it => {
+          const filaCant = r;
+          const filaCent = r + 1;
+          const filaProv = r + 2;
+
+          // Fila de cantidades
+          const rc = ws.getRow(filaCant);
+          rc.getCell(1).value = '';
+          const p = it.fechaISO.split('-');
+          rc.getCell(2).value = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+          rc.getCell(2).numFmt = 'dd-mmm';
+          rc.getCell(2).alignment = { horizontal: 'right', vertical: 'middle' };
+          rc.getCell(3).value = Number(it.up);
+          rc.getCell(3).alignment = { horizontal: 'right', vertical: 'middle' };
+          rc.getCell(4).value = Number(it.vtjl);
+          rc.getCell(4).alignment = { horizontal: 'right', vertical: 'middle' };
+          rc.getCell(5).value = '';
+          for (let c = 1; c <= 5; c++) {
+            rc.getCell(c).font = { name: 'Calibri', size: 11 };
+            rc.getCell(c).border = bordeFino;
+          }
+
+          // Fila DEPOSITO CENT 100%
+          const rCent = ws.getRow(filaCent);
+          rCent.getCell(1).value = 'DEPOSITO CENT 100%';
+          rCent.getCell(2).value = '';
+          rCent.getCell(3).value = { formula: `C${filaCant}*${convState.centUp}` };
+          rCent.getCell(4).value = { formula: `D${filaCant}*${convState.centVtjl}` };
+          rCent.getCell(5).value = { formula: `SUM(C${filaCent}:D${filaCent})` };
+          for (let c = 1; c <= 5; c++) {
+            const cell = rCent.getCell(c);
+            cell.font = { name: 'Calibri', size: 11 };
+            cell.border = bordeFino;
+            if (c >= 3) {
+              cell.numFmt = formatoMoneda;
+              cell.alignment = { horizontal: 'right', vertical: 'middle' };
+            }
+          }
+
+          // Fila DEPOSITO PROVINCIAL (fondo amarillo)
+          const rProv = ws.getRow(filaProv);
+          rProv.getCell(1).value = 'DEPOSITO PROVINCIAL';
+          rProv.getCell(2).value = '';
+          rProv.getCell(3).value = { formula: `C${filaCant}*${convState.provUp}` };
+          rProv.getCell(4).value = { formula: `D${filaCant}*${convState.provVtjl}` };
+          rProv.getCell(5).value = { formula: `SUM(C${filaProv}:D${filaProv})` };
+          for (let c = 1; c <= 5; c++) {
+            const cell = rProv.getCell(c);
+            cell.font = { name: 'Calibri', size: 11 };
+            cell.fill = rellenoAmarillo;
+            cell.border = bordeFino;
+            if (c >= 3) {
+              cell.numFmt = formatoMoneda;
+              cell.alignment = { horizontal: 'right', vertical: 'middle' };
+            }
+          }
+
+          r += 3;
+        });
+
+        // 2 filas vacías entre bloques de talleres
+        if (idxTaller < talleresAExportar.length - 1) {
+          r += 2;
+        }
+      });
+
+      const buffer = await wb.xlsx.writeBuffer();
+      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const tituloLimpio = (convState.tituloMes || 'CONVENIOS').replace(/[\\/:*?"<>|]/g, '').trim();
+      const nombreArchivo = `resumen ${tituloLimpio}.xlsx`;
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = nombreArchivo;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    convSincronizarInputs();
+    convRender();
   </script>
 </body>
 </html>
