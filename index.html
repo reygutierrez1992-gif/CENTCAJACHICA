@@ -419,6 +419,19 @@
       display: none;
     }
 
+    .conv-add-taller {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .conv-add-taller input {
+      flex: 1;
+      min-width: 220px;
+    }
+
     table.conv-table {
       width: 100%;
       border-collapse: collapse;
@@ -447,12 +460,6 @@
     table.conv-table tr.conv-row-prov td {
       background: #ffff00;
       font-weight: 600;
-    }
-
-    table.conv-table tr.conv-spacer td {
-      border: none;
-      height: 16px;
-      background: transparent;
     }
 
     .conv-btn-del {
@@ -1100,11 +1107,7 @@
           <div class="grid-config">
             <div>
               <label for="convTaller">Taller</label>
-              <select id="convTaller" required>
-                <option value="REVESA 120_029">REVESA 120_029</option>
-                <option value="TECNOBUS 120_047">TECNOBUS 120_047</option>
-                <option value="TECNOBUS 120_246">TECNOBUS 120_246</option>
-              </select>
+              <select id="convTaller" required></select>
             </div>
             <div>
               <label for="convFecha">Fecha</label>
@@ -1119,6 +1122,12 @@
               <input type="number" id="convVtjl" min="0" step="1" placeholder="Ej: 100" required />
             </div>
           </div>
+
+          <div class="conv-add-taller">
+            <input type="text" id="convNuevoTaller" placeholder="Añadir nuevo taller (se guarda solo en tu navegador)" />
+            <button type="button" class="btn-secondary" onclick="convAgregarTaller()">+ Añadir taller</button>
+          </div>
+
           <div class="actions">
             <button type="submit" class="btn-primary">Agregar fecha</button>
             <button type="button" class="btn-success" onclick="convExportarExcel()">Exportar a Excel (.xlsx)</button>
@@ -2204,7 +2213,7 @@
 
     /* ==================== LÓGICA MÓDULO CONVENIOS ==================== */
     const CONV_STORAGE_KEY = 'convenios_web_v1';
-    const CONV_TALLERES = ['REVESA 120_029', 'TECNOBUS 120_047', 'TECNOBUS 120_246'];
+    const CONV_TALLERES_BASE = ['REVESA 120_029', 'TECNOBUS 120_047', 'TECNOBUS 120_246'];
     const CONV_MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
     const CONV_DEFAULT = {
@@ -2214,6 +2223,7 @@
       provUp: 10.5,
       provVtjl: 28,
       omitirVacios: true,
+      talleresCustom: [],
       registros: []
     };
 
@@ -2223,7 +2233,9 @@
       try {
         const raw = localStorage.getItem(CONV_STORAGE_KEY);
         if (raw) {
-          return Object.assign(JSON.parse(JSON.stringify(CONV_DEFAULT)), JSON.parse(raw));
+          const parsed = Object.assign(JSON.parse(JSON.stringify(CONV_DEFAULT)), JSON.parse(raw));
+          if (!Array.isArray(parsed.talleresCustom)) parsed.talleresCustom = [];
+          return parsed;
         }
       } catch (e) {}
       return JSON.parse(JSON.stringify(CONV_DEFAULT));
@@ -2235,6 +2247,48 @@
       } catch (e) {}
     }
 
+    function convObtenerTalleres() {
+      const lista = [...CONV_TALLERES_BASE];
+      (convState.talleresCustom || []).forEach(t => {
+        if (t && !lista.includes(t)) lista.push(t);
+      });
+      // Incluye también cualquier taller presente en registros por si acaso
+      (convState.registros || []).forEach(r => {
+        if (r.taller && !lista.includes(r.taller)) lista.push(r.taller);
+      });
+      return lista;
+    }
+
+    function convRenderSelectTalleres(seleccionar) {
+      const sel = document.getElementById('convTaller');
+      const valorActual = seleccionar || sel.value;
+      const talleres = convObtenerTalleres();
+      sel.innerHTML = talleres
+        .map(t => `<option value="${escapeAttr(t)}">${escapeHtml(t)}</option>`)
+        .join('');
+      if (valorActual && talleres.includes(valorActual)) {
+        sel.value = valorActual;
+      }
+    }
+
+    function convAgregarTaller() {
+      const input = document.getElementById('convNuevoTaller');
+      const nombre = input.value.trim();
+      if (!nombre) {
+        alert('Escribí el nombre del taller que querés añadir.');
+        input.focus();
+        return;
+      }
+      const existentes = convObtenerTalleres();
+      if (!existentes.some(t => t.toLowerCase() === nombre.toLowerCase())) {
+        convState.talleresCustom.push(nombre);
+        convGuardar();
+      }
+      convRenderSelectTalleres(nombre);
+      input.value = '';
+      convRender();
+    }
+
     function convSincronizarInputs() {
       document.getElementById('convTituloMes').value = convState.tituloMes || '';
       document.getElementById('convCentUp').value = convState.centUp;
@@ -2243,6 +2297,7 @@
       document.getElementById('convProvVtjl').value = convState.provVtjl;
       document.getElementById('convOmitirVacios').checked = convState.omitirVacios !== false;
       document.getElementById('convFecha').value = obtenerHoyISO();
+      convRenderSelectTalleres();
     }
 
     function convGuardarConfig() {
@@ -2304,10 +2359,11 @@
 
     function convRender() {
       const wrap = document.getElementById('convPreviewWrap');
+      const talleres = convObtenerTalleres();
       let html = '';
       let hayAlgunBloque = false;
 
-      CONV_TALLERES.forEach(taller => {
+      talleres.forEach(taller => {
         const items = convState.registros
           .filter(r => r.taller === taller)
           .sort((a, b) => a.fechaISO.localeCompare(b.fechaISO));
@@ -2382,7 +2438,7 @@
         return;
       }
 
-      const talleresAExportar = CONV_TALLERES.filter(t => {
+      const talleresAExportar = convObtenerTalleres().filter(t => {
         if (!convState.omitirVacios) return true;
         return convState.registros.some(r => r.taller === t);
       });
@@ -2393,6 +2449,7 @@
       }
 
       const wb = new ExcelJS.Workbook();
+      wb.calcProperties.fullCalcOnLoad = true;
       const ws = wb.addWorksheet('Convenios');
 
       ws.columns = [
@@ -2444,6 +2501,17 @@
           const filaCent = r + 1;
           const filaProv = r + 2;
 
+          const upVal = Number(it.up) || 0;
+          const vtjlVal = Number(it.vtjl) || 0;
+
+          const centUpRes = upVal * (Number(convState.centUp) || 0);
+          const centVtjlRes = vtjlVal * (Number(convState.centVtjl) || 0);
+          const centTotRes = centUpRes + centVtjlRes;
+
+          const provUpRes = upVal * (Number(convState.provUp) || 0);
+          const provVtjlRes = vtjlVal * (Number(convState.provVtjl) || 0);
+          const provTotRes = provUpRes + provVtjlRes;
+
           // Fila de cantidades
           const rc = ws.getRow(filaCant);
           rc.getCell(1).value = '';
@@ -2451,9 +2519,9 @@
           rc.getCell(2).value = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
           rc.getCell(2).numFmt = 'dd-mmm';
           rc.getCell(2).alignment = { horizontal: 'right', vertical: 'middle' };
-          rc.getCell(3).value = Number(it.up);
+          rc.getCell(3).value = upVal;
           rc.getCell(3).alignment = { horizontal: 'right', vertical: 'middle' };
-          rc.getCell(4).value = Number(it.vtjl);
+          rc.getCell(4).value = vtjlVal;
           rc.getCell(4).alignment = { horizontal: 'right', vertical: 'middle' };
           rc.getCell(5).value = '';
           for (let c = 1; c <= 5; c++) {
@@ -2465,9 +2533,9 @@
           const rCent = ws.getRow(filaCent);
           rCent.getCell(1).value = 'DEPOSITO CENT 100%';
           rCent.getCell(2).value = '';
-          rCent.getCell(3).value = { formula: `C${filaCant}*${convState.centUp}` };
-          rCent.getCell(4).value = { formula: `D${filaCant}*${convState.centVtjl}` };
-          rCent.getCell(5).value = { formula: `SUM(C${filaCent}:D${filaCent})` };
+          rCent.getCell(3).value = { formula: `C${filaCant}*${Number(convState.centUp) || 0}`, result: centUpRes };
+          rCent.getCell(4).value = { formula: `D${filaCant}*${Number(convState.centVtjl) || 0}`, result: centVtjlRes };
+          rCent.getCell(5).value = { formula: `SUM(C${filaCent}:D${filaCent})`, result: centTotRes };
           for (let c = 1; c <= 5; c++) {
             const cell = rCent.getCell(c);
             cell.font = { name: 'Calibri', size: 11 };
@@ -2482,9 +2550,9 @@
           const rProv = ws.getRow(filaProv);
           rProv.getCell(1).value = 'DEPOSITO PROVINCIAL';
           rProv.getCell(2).value = '';
-          rProv.getCell(3).value = { formula: `C${filaCant}*${convState.provUp}` };
-          rProv.getCell(4).value = { formula: `D${filaCant}*${convState.provVtjl}` };
-          rProv.getCell(5).value = { formula: `SUM(C${filaProv}:D${filaProv})` };
+          rProv.getCell(3).value = { formula: `C${filaCant}*${Number(convState.provUp) || 0}`, result: provUpRes };
+          rProv.getCell(4).value = { formula: `D${filaCant}*${Number(convState.provVtjl) || 0}`, result: provVtjlRes };
+          rProv.getCell(5).value = { formula: `SUM(C${filaProv}:D${filaProv})`, result: provTotRes };
           for (let c = 1; c <= 5; c++) {
             const cell = rProv.getCell(c);
             cell.font = { name: 'Calibri', size: 11 };
@@ -2514,7 +2582,9 @@
       const a = document.createElement('a');
       a.href = url;
       a.download = nombreArchivo;
+      document.body.appendChild(a);
       a.click();
+      document.body.removeChild(a);
       URL.revokeObjectURL(url);
     }
 
