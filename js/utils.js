@@ -5,8 +5,10 @@ function mostrarSeccion(destino) {
   const cajaSec = document.getElementById('caja-chica-section');
   const movSec = document.getElementById('movilidad-section');
   const convSec = document.getElementById('convenios-section');
+  const devSec = document.getElementById('devoluciones-section');
   const btnMov = document.getElementById('btnToggleMovilidad');
   const btnConv = document.getElementById('btnToggleConvenios');
+  const btnDev = document.getElementById('btnToggleDevoluciones');
   const btnPdf = document.getElementById('btnGenerarPdf');
 
   if (destino === seccionActiva) {
@@ -18,13 +20,16 @@ function mostrarSeccion(destino) {
   cajaSec.style.display = seccionActiva === 'caja' ? 'block' : 'none';
   movSec.style.display = seccionActiva === 'movilidad' ? 'block' : 'none';
   convSec.style.display = seccionActiva === 'convenios' ? 'block' : 'none';
+  if (devSec) devSec.style.display = seccionActiva === 'devoluciones' ? 'block' : 'none';
 
   btnMov.textContent = seccionActiva === 'movilidad' ? '← Volver a Caja Chica' : 'Movilidad';
   btnConv.textContent = seccionActiva === 'convenios' ? '← Volver a Caja Chica' : 'Convenios';
+  if (btnDev) btnDev.textContent = seccionActiva === 'devoluciones' ? '← Volver a Caja Chica' : 'Devoluciones Fin de Año';
   btnPdf.style.display = seccionActiva === 'caja' ? '' : 'none';
 
   if (seccionActiva === 'movilidad') movCargarPrevia();
   if (seccionActiva === 'convenios') convRender();
+  if (seccionActiva === 'devoluciones' && typeof devRender === 'function') devRender();
 }
 
 function obtenerHoyISO() {
