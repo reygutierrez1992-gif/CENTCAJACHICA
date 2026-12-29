@@ -24,7 +24,7 @@ function mostrarSeccion(destino) {
 
   btnMov.textContent = seccionActiva === 'movilidad' ? '← Volver a Caja Chica' : 'Movilidad';
   btnConv.textContent = seccionActiva === 'convenios' ? '← Volver a Caja Chica' : 'Convenios';
-  if (btnDev) btnDev.textContent = seccionActiva === 'devoluciones' ? '← Volver a Caja Chica' : 'Devoluciones Fin de Año';
+  if (btnDev) btnDev.textContent = seccionActiva === 'devoluciones' ? '← Volver a Caja Chica' : 'Canje Fin de Año';
   btnPdf.style.display = seccionActiva === 'caja' ? '' : 'none';
 
   if (seccionActiva === 'movilidad') movCargarPrevia();

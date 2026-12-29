@@ -245,7 +245,7 @@ function devEliminarItem(id) {
 
 function devBorrarTodo() {
   if (devState.items.length === 0) return;
-  if (!confirm('¿Querés borrar todos los paquetes cargados en Devoluciones Fin de Año?')) return;
+  if (!confirm('¿Querés borrar todos los paquetes cargados en Canje Fin de Año?')) return;
   devState.items = [];
   devCancelarEdicion(false);
   devGuardar();
