@@ -1,7 +1,7 @@
 /* ==================== LÓGICA MÓDULO DEVOLUCIONES FIN DE AÑO ==================== */
 const DEV_STORAGE_KEY = 'devoluciones_fin_anio_v1';
 
-const DEV_TALLERES = [
+const DEV_TALLERES_BASE = [
   { codigo: '029', nombre: '(029) Planta Revesa S.R.L.' },
   { codigo: '047', nombre: '(047) Tecno Bus S.A.' },
   { codigo: '058', nombre: '(058) PLANTA DE VERIFICACIÓN AUTOPISTA S.R.L.' },
@@ -17,6 +17,8 @@ const DEV_DEFAULT = {
   codAuditoria: '120',
   anio: String(new Date().getFullYear()),
   habilitarEdicionConfig: false,
+  talleresCustom: [],
+  talleresOcultos: [],
   items: []
 };
 
@@ -36,6 +38,8 @@ function devCargar() {
     if (raw) {
       const parsed = Object.assign(JSON.parse(JSON.stringify(DEV_DEFAULT)), JSON.parse(raw));
       if (!Array.isArray(parsed.items)) parsed.items = [];
+      if (!Array.isArray(parsed.talleresCustom)) parsed.talleresCustom = [];
+      if (!Array.isArray(parsed.talleresOcultos)) parsed.talleresOcultos = [];
       return parsed;
     }
   } catch (e) {}
@@ -60,19 +64,175 @@ function devEtiquetaCategoria(categoria, serie, convenioProv) {
   return `${categoria} serie ${s}`;
 }
 
+function devObtenerTalleres() {
+  const ocultos = new Set(devState.talleresOcultos || []);
+  const lista = DEV_TALLERES_BASE.filter(t => !ocultos.has(t.codigo));
+  const codigos = new Set(lista.map(t => t.codigo));
+
+  (devState.talleresCustom || []).forEach(t => {
+    if (t && t.codigo && !codigos.has(t.codigo)) {
+      lista.push(t);
+      codigos.add(t.codigo);
+    }
+  });
+
+  lista.sort((a, b) => {
+    const na = Number(a.codigo);
+    const nb = Number(b.codigo);
+    if (!isNaN(na) && !isNaN(nb)) return na - nb;
+    return String(a.codigo).localeCompare(String(b.codigo));
+  });
+  return lista;
+}
+
 function devNombreTaller(codigo) {
-  const t = DEV_TALLERES.find(x => x.codigo === codigo);
+  const todos = [...DEV_TALLERES_BASE, ...(devState.talleresCustom || [])];
+  const t = todos.find(x => x.codigo === codigo);
   return t ? t.nombre : `(${codigo})`;
 }
 
-function devPoblarSelectsTalleres() {
-  const opts = DEV_TALLERES
-    .map(t => `<option value="${escapeAttr(t.codigo)}">${escapeHtml(t.nombre)}</option>`)
-    .join('');
+function devRenderChipsCustom() {
+  const cont = document.getElementById('devCustomChips');
+  if (cont) {
+    const custom = devState.talleresCustom || [];
+    cont.innerHTML = custom
+      .map(t => `<span class="conv-chip">${escapeHtml(t.nombre)} <button type="button" onclick="devEliminarTallerPorCodigo('${escapeAttr(t.codigo)}')" title="Eliminar taller">✕</button></span>`)
+      .join('');
+  }
+  const btnRest = document.getElementById('devBtnRestaurarTalleres');
+  if (btnRest) {
+    btnRest.style.display = (devState.talleresOcultos && devState.talleresOcultos.length > 0) ? '' : 'none';
+  }
+}
+
+function devPoblarSelectsTalleres(seleccionar) {
   const selManual = document.getElementById('devTaller');
   const selPegar = document.getElementById('devPegarTaller');
-  if (selManual) selManual.innerHTML = opts;
-  if (selPegar) selPegar.innerHTML = opts;
+  const valorManual = seleccionar || (selManual ? selManual.value : '');
+  const valorPegar = seleccionar || (selPegar ? selPegar.value : '');
+
+  const talleres = devObtenerTalleres();
+  const opts = talleres
+    .map(t => `<option value="${escapeAttr(t.codigo)}">${escapeHtml(t.nombre)}</option>`)
+    .join('');
+
+  if (selManual) {
+    selManual.innerHTML = opts;
+    if (valorManual && talleres.some(t => t.codigo === valorManual)) selManual.value = valorManual;
+  }
+  if (selPegar) {
+    selPegar.innerHTML = opts;
+    if (valorPegar && talleres.some(t => t.codigo === valorPegar)) selPegar.value = valorPegar;
+  }
+  devRenderChipsCustom();
+}
+
+function devAgregarTaller() {
+  const inpCod = document.getElementById('devNuevoCodigo');
+  const inpNom = document.getElementById('devNuevoNombre');
+  const codigo = String(inpCod.value || '').trim();
+  const nombreRaw = String(inpNom.value || '').trim();
+
+  if (!codigo || !nombreRaw) {
+    alert('Completá el código y el nombre del taller que querés añadir.');
+    (!codigo ? inpCod : inpNom).focus();
+    return;
+  }
+
+  // Si estaba en talleres base ocultos, restaurarlo
+  if ((devState.talleresOcultos || []).includes(codigo)) {
+    devState.talleresOcultos = devState.talleresOcultos.filter(c => c !== codigo);
+  }
+
+  const existentes = devObtenerTalleres();
+  if (existentes.some(t => t.codigo.toLowerCase() === codigo.toLowerCase())) {
+    alert(`Ya existe un taller con el código "${codigo}".`);
+    devPoblarSelectsTalleres(codigo);
+    return;
+  }
+
+  const nombreFmt = nombreRaw.startsWith(`(${codigo})`) ? nombreRaw : `(${codigo}) ${nombreRaw}`;
+  devState.talleresCustom.push({ codigo, nombre: nombreFmt });
+  devGuardar();
+
+  inpCod.value = '';
+  inpNom.value = '';
+  devPoblarSelectsTalleres(codigo);
+}
+
+function devEliminarTallerPorCodigo(codigo) {
+  if (!codigo) return;
+  const talleresActuales = devObtenerTalleres();
+  if (talleresActuales.length <= 1) {
+    alert('Debe quedar al menos un taller disponible en la lista.');
+    return;
+  }
+
+  const nombre = devNombreTaller(codigo);
+  const tieneItems = devState.items.some(x => x.taller === codigo);
+  const msg = tieneItems
+    ? `¿Querés eliminar el taller "${nombre}" y también los paquetes cargados de ese taller?`
+    : `¿Querés eliminar el taller "${nombre}" de la lista?`;
+  if (!confirm(msg)) return;
+
+  const esBase = DEV_TALLERES_BASE.some(t => t.codigo === codigo);
+  if (esBase) {
+    if (!devState.talleresOcultos.includes(codigo)) {
+      devState.talleresOcultos.push(codigo);
+    }
+  } else {
+    devState.talleresCustom = (devState.talleresCustom || []).filter(t => t.codigo !== codigo);
+  }
+
+  if (tieneItems) {
+    devState.items = devState.items.filter(x => x.taller !== codigo);
+    devSeleccionados.clear();
+    devUltimoIndiceClick = null;
+  }
+
+  devGuardar();
+  devPoblarSelectsTalleres();
+  devRender();
+}
+
+function devEliminarTallerSeleccionado() {
+  const sel = document.getElementById('devTaller');
+  if (sel && sel.value) devEliminarTallerPorCodigo(sel.value);
+}
+
+function devRestaurarTalleresBase() {
+  devState.talleresOcultos = [];
+  devGuardar();
+  devPoblarSelectsTalleres();
+}
+
+function devValidarRango(estado, desde, hasta) {
+  if (isNaN(desde) || isNaN(hasta) || desde <= 0 || hasta < desde) {
+    return { ok: false, error: 'Ingresá un rango válido (Desde > 0 y Hasta ≥ Desde).' };
+  }
+  if (estado === 'cerrado') {
+    if (desde % 50 !== 1 || hasta % 50 !== 0) {
+      return {
+        ok: false,
+        error: 'Paquete cerrado inválido: debe iniciar en ...01 o ...51 y terminar en ...50 o ...00 (ej: 1 a 50, 51 a 100, 101 a 150).'
+      };
+    }
+  } else {
+    if (hasta % 50 !== 0) {
+      return {
+        ok: false,
+        error: 'Paquete abierto inválido: "Hasta" debe terminar en múltiplo de 50 (...50 o ...00, ej: 50, 100, 525200).'
+      };
+    }
+    const inicioPaquete = hasta - 49;
+    if (desde < inicioPaquete || desde > hasta) {
+      return {
+        ok: false,
+        error: `Paquete abierto inválido: para Hasta ${devFormatearEntero(hasta)}, "Desde" debe estar entre ${devFormatearEntero(inicioPaquete)} y ${devFormatearEntero(hasta)}.`
+      };
+    }
+  }
+  return { ok: true };
 }
 
 function devSincronizarConfig() {
@@ -128,6 +288,15 @@ function devCompletarPaquete50() {
     desdeInput.focus();
     return;
   }
+  if (desde % 50 !== 1) {
+    const info = document.getElementById('devCantidadInfo');
+    if (info) {
+      info.style.color = '#dc2626';
+      info.textContent = '⚠ Un paquete cerrado de 50 debe comenzar en ...01 o ...51 (ej: 1, 51, 101).';
+    }
+    desdeInput.focus();
+    return;
+  }
   hastaInput.value = desde + 49;
   devActualizarPreviewCantidad();
 }
@@ -143,19 +312,17 @@ function devActualizarPreviewCantidad() {
     info.textContent = '';
     return;
   }
-  if (hasta < desde) {
+  const val = devValidarRango(estado, desde, hasta);
+  if (!val.ok) {
     info.style.color = '#dc2626';
-    info.textContent = '⚠ "Hasta" debe ser mayor o igual que "Desde".';
+    info.textContent = '⚠ ' + val.error;
     return;
   }
   const cant = hasta - desde + 1;
   info.style.color = '#15803d';
   if (estado === 'cerrado') {
     const paq = cant / 50;
-    const paqTexto = Number.isInteger(paq)
-      ? `${paq} ${paq === 1 ? 'paquete cerrado' : 'paquetes cerrados'}`
-      : `${paq.toFixed(2)} paq. (revisar múltiplo de 50)`;
-    info.textContent = `= ${devFormatearEntero(cant)} obleas (${paqTexto})`;
+    info.textContent = `= ${devFormatearEntero(cant)} obleas (${paq} ${paq === 1 ? 'paquete cerrado' : 'paquetes cerrados'})`;
   } else {
     info.textContent = `= ${devFormatearEntero(cant)} obleas libres`;
   }
@@ -175,8 +342,9 @@ function devGuardarItem(e) {
     alert('Completá Taller, Categoría y Serie.');
     return;
   }
-  if (isNaN(desde) || isNaN(hasta) || desde <= 0 || hasta < desde) {
-    alert('Ingresá un rango válido (Desde > 0 y Hasta ≥ Desde).');
+  const val = devValidarRango(estado, desde, hasta);
+  if (!val.ok) {
+    alert(val.error);
     return;
   }
 
@@ -334,6 +502,7 @@ function devImportarDesdeTexto() {
   const lineas = texto.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   let agregados = 0;
   let ignorados = 0;
+  let rangosInvalidos = 0;
 
   lineas.forEach(linea => {
     const cols = linea.split('\t').map(c => c.trim());
@@ -355,6 +524,12 @@ function devImportarDesdeTexto() {
     // Ignorar Fuera de Stock y Abierto (0 libres)
     if (estadoRaw.includes('fuera de stock')) {
       ignorados++;
+      return;
+    }
+
+    // Validar que el paquete original del sistema cumpla la lógica 1-50, 51-100, 101-150...
+    if (rangoDesde <= 0 || rangoDesde % 50 !== 1 || rangoHasta % 50 !== 0 || rangoHasta < rangoDesde) {
+      rangosInvalidos++;
       return;
     }
 
@@ -384,7 +559,10 @@ function devImportarDesdeTexto() {
       return;
     }
 
-    if (isNaN(desde) || isNaN(hasta) || hasta < desde) return;
+    if (!devValidarRango(estado, desde, hasta).ok) {
+      rangosInvalidos++;
+      return;
+    }
 
     const convenioProv = categoria === 'UP' && convenioRaw.includes('prov');
     const existe = devState.items.some(x =>
@@ -415,8 +593,9 @@ function devImportarDesdeTexto() {
   devGuardar();
   devRender();
 
+  const extraInv = rangosInvalidos > 0 ? ` | rechazados por rango fuera de bloques de 50: ${rangosInvalidos}` : '';
   msg.style.color = agregados > 0 ? '#15803d' : '#b45309';
-  msg.textContent = `✓ Importados: ${agregados} paquetes válidos (ignorados Fuera de Stock / 0 libres: ${ignorados}).`;
+  msg.textContent = `✓ Importados: ${agregados} paquetes válidos (ignorados Fuera de Stock / 0 libres: ${ignorados}${extraInv}).`;
   if (agregados > 0) {
     document.getElementById('devPegarTexto').value = '';
   }

@@ -348,6 +348,15 @@
 
           <div id="devCantidadInfo" class="dev-cant-info"></div>
 
+          <div class="conv-add-taller">
+            <input type="text" id="devNuevoCodigo" placeholder="Cód. taller (ej: 310)" maxlength="10" style="max-width:155px; min-width:120px; flex:0 0 auto;" />
+            <input type="text" id="devNuevoNombre" placeholder="Nombre del nuevo taller (ej: Planta Norte S.R.L.)" />
+            <button type="button" class="btn-secondary" onclick="devAgregarTaller()">+ Añadir taller</button>
+            <button type="button" class="btn-danger btn-small" onclick="devEliminarTallerSeleccionado()">Eliminar seleccionado</button>
+            <button type="button" id="devBtnRestaurarTalleres" class="btn-secondary btn-small" style="display:none;" onclick="devRestaurarTalleresBase()">Restaurar base</button>
+          </div>
+          <div id="devCustomChips" class="conv-custom-chips"></div>
+
           <div class="actions">
             <button type="submit" id="devBtnGuardar" class="btn-primary">Agregar paquete</button>
             <button type="button" id="devBtnCancelar" class="btn-secondary" style="display:none;" onclick="devCancelarEdicion()">Cancelar edición</button>
