@@ -26,6 +26,7 @@
       </div>
       <div class="actions" style="margin-top:0;">
         <button class="btn-secondary" id="btnInstalarPwa" style="display:none;" onclick="instalarPwa()">📲 Instalar app</button>
+        <button class="btn-secondary" id="btnToggleDevoluciones" onclick="mostrarSeccion('devoluciones')">Canje Fin de Año</button>
         <button class="btn-secondary" id="btnToggleConvenios" onclick="mostrarSeccion('convenios')">Convenios</button>
         <button class="btn-secondary" id="btnToggleMovilidad" onclick="mostrarSeccion('movilidad')">Movilidad</button>
         <button class="btn-primary" id="btnGenerarPdf" onclick="generarPDF()">Generar / Descargar PDF</button>
@@ -258,6 +259,133 @@
         <div class="table-wrap" id="convPreviewWrap"></div>
       </div>
     </div>
+
+    <!-- ==================== SECCIÓN DEVOLUCIONES FIN DE AÑO ==================== -->
+    <div id="devoluciones-section">
+      <div class="card">
+        <h2>1. Configuración del Informe de Canje</h2>
+        <div class="grid-config">
+          <div>
+            <label for="devCodAuditoria">Código de Auditoría</label>
+            <input type="text" id="devCodAuditoria" value="120" oninput="devGuardarConfig()" disabled />
+          </div>
+          <div>
+            <label for="devAnio">Año de Canje</label>
+            <input type="text" id="devAnio" placeholder="Ej: 2026" oninput="devGuardarConfig()" disabled />
+          </div>
+        </div>
+        <label class="check-inline" style="margin-top:10px;">
+          <input type="checkbox" id="devHabilitarConfig" onchange="devAlternarConfig()" />
+          Habilitar edición de Código de Auditoría y Año
+        </label>
+
+        <div class="summary-strip">
+          <div class="stat-box">
+            <div class="label">Total Obleas a Devolver</div>
+            <div class="value" id="devStatTotalObleas">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">Paquetes Cerrados (x50)</div>
+            <div class="value" id="devStatCerrados">0 paq. (0)</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">Total Mercosur</div>
+            <div class="value" id="devStatMercosur">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">Total UP / VTJL</div>
+            <div class="value" id="devStatUpVtjl">0 / 0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>2. Cargar Paquetes Sin Vender (Cerrados y Abiertos con Libres)</h2>
+        <form id="devForm" onsubmit="devGuardarItem(event)">
+          <div class="grid-config">
+            <div>
+              <label for="devTaller">Taller</label>
+              <select id="devTaller" required></select>
+            </div>
+            <div>
+              <label for="devCategoria">Categoría</label>
+              <select id="devCategoria" onchange="devActualizarCamposFormulario()" required>
+                <option value="Mercosur">Mercosur</option>
+                <option value="UP">UP</option>
+                <option value="VTJL">VTJL</option>
+              </select>
+            </div>
+            <div>
+              <label for="devSerie">Serie</label>
+              <input type="text" id="devSerie" placeholder="Ej: W, U, F, G, B" maxlength="8" required />
+            </div>
+            <div id="devConvenioWrap" style="display:none;">
+              <label for="devConvenio">Convenio (UP)</label>
+              <select id="devConvenio">
+                <option value="nacional">UP Nacional-Argentina</option>
+                <option value="provincial">UP Provincial (agrega Prov.)</option>
+              </select>
+            </div>
+            <div>
+              <label for="devEstado">Estado del Paquete</label>
+              <select id="devEstado" onchange="devActualizarCamposFormulario()">
+                <option value="cerrado">En Stock - Cerrado (x50)</option>
+                <option value="abierto">Abierto (con libres)</option>
+              </select>
+            </div>
+            <div>
+              <label for="devDesde">Desde (Nº oblea / Próximo Cert.)</label>
+              <input type="number" id="devDesde" min="1" step="1" placeholder="Ej: 525192" oninput="devActualizarPreviewCantidad()" required />
+            </div>
+            <div>
+              <label for="devHasta">Hasta (Nº final del rango)</label>
+              <div class="dev-hasta-row">
+                <input type="number" id="devHasta" min="1" step="1" placeholder="Ej: 525200" oninput="devActualizarPreviewCantidad()" required />
+                <button type="button" id="devBtnCompletar50" class="btn-secondary btn-small" onclick="devCompletarPaquete50()" title="Autocompletar Hasta = Desde + 49">+49</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="devCantidadInfo" class="dev-cant-info"></div>
+
+          <div class="actions">
+            <button type="submit" id="devBtnGuardar" class="btn-primary">Agregar paquete</button>
+            <button type="button" id="devBtnCancelar" class="btn-secondary" style="display:none;" onclick="devCancelarEdicion()">Cancelar edición</button>
+            <button type="button" class="btn-success" onclick="devExportarExcel()">Exportar Anexo Excel (.xlsx)</button>
+            <button type="button" class="btn-danger" onclick="devBorrarTodo()">Borrar todo</button>
+          </div>
+        </form>
+
+        <div class="leyenda-toggle-wrap" style="margin-top:14px;">
+          <button type="button" class="btn-leyenda-toggle" onclick="devAlternarPanelPegar()">📋 Importación rápida: pegar tabla copiada del sistema CENT</button>
+          <div id="devPanelPegar" class="leyenda-panel" style="display:none;">
+            <label for="devPegarTaller">Taller de la tabla a pegar</label>
+            <select id="devPegarTaller" style="margin-bottom:8px;"></select>
+            <label for="devPegarTexto">Pegá acá las filas copiadas del sistema (descarta automáticamente "Fuera de Stock" y "0 libres")</label>
+            <textarea id="devPegarTexto" class="dev-textarea-pegar" placeholder="Copiá las filas del sistema CENT y pegalas acá (Ctrl+V)..."></textarea>
+            <div class="actions" style="margin-top:8px;">
+              <button type="button" class="btn-primary btn-small" onclick="devImportarDesdeTexto()">Procesar tabla pegada</button>
+            </div>
+            <div id="devPegarMsg" style="margin-top:6px; font-size:0.85rem; font-weight:600;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>3. Paquetes Cerrados (x50) y sus Rangos</h2>
+        <div class="table-wrap" id="devCerradosWrap"></div>
+      </div>
+
+      <div class="card">
+        <h2>4. Vista Previa del Anexo (Rangos Contiguos Unificados)</h2>
+        <div class="table-wrap" id="devAnexoWrap"></div>
+      </div>
+
+      <div class="card">
+        <h2>5. Detalle de Paquetes Cargados (Editar / Eliminar)</h2>
+        <div class="table-wrap" id="devItemsWrap"></div>
+      </div>
+    </div>
   </div>
 
   <!-- ==================== DOCUMENTOS A IMPRIMIR (PDF) ==================== -->
@@ -480,5 +608,6 @@
   <script src="js/cajaChica.js"></script>
   <script src="js/movilidad.js"></script>
   <script src="js/convenios.js"></script>
+  <script src="js/canjes.js"></script>
 </body>
 </html>

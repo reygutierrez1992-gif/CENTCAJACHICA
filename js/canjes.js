@@ -1,0 +1,868 @@
+/* ==================== LÓGICA MÓDULO DEVOLUCIONES FIN DE AÑO ==================== */
+const DEV_STORAGE_KEY = 'devoluciones_fin_anio_v1';
+
+const DEV_TALLERES = [
+  { codigo: '029', nombre: '(029) Planta Revesa S.R.L.' },
+  { codigo: '047', nombre: '(047) Tecno Bus S.A.' },
+  { codigo: '058', nombre: '(058) PLANTA DE VERIFICACIÓN AUTOPISTA S.R.L.' },
+  { codigo: '059', nombre: '(059) Técnica Cañizares S.R.L.' },
+  { codigo: '129', nombre: '(129) RTV PIOLI S.R.L.' },
+  { codigo: '244', nombre: '(244) RTV PIOLI S.R.L.' },
+  { codigo: '246', nombre: '(246) Tecno Bus S.A.' }
+];
+
+const DEV_CAT_ORDEN = { Mercosur: 1, UP: 2, VTJL: 3 };
+
+const DEV_DEFAULT = {
+  codAuditoria: '120',
+  anio: String(new Date().getFullYear()),
+  habilitarEdicionConfig: false,
+  items: []
+};
+
+let devState = devCargar();
+let devEditandoId = null;
+
+function devGenerarId() {
+  return 'dev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+}
+
+function devCargar() {
+  try {
+    const raw = localStorage.getItem(DEV_STORAGE_KEY);
+    if (raw) {
+      const parsed = Object.assign(JSON.parse(JSON.stringify(DEV_DEFAULT)), JSON.parse(raw));
+      if (!Array.isArray(parsed.items)) parsed.items = [];
+      return parsed;
+    }
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(DEV_DEFAULT));
+}
+
+function devGuardar() {
+  try {
+    localStorage.setItem(DEV_STORAGE_KEY, JSON.stringify(devState));
+  } catch (e) {}
+}
+
+function devFormatearEntero(num) {
+  return Number(num || 0).toLocaleString('es-AR', { maximumFractionDigits: 0 });
+}
+
+function devEtiquetaCategoria(categoria, serie, convenioProv) {
+  const s = String(serie || '').trim().toUpperCase();
+  if (categoria === 'UP') {
+    return `UP serie ${s}${convenioProv ? '(Prov.)' : ''}`;
+  }
+  return `${categoria} serie ${s}`;
+}
+
+function devNombreTaller(codigo) {
+  const t = DEV_TALLERES.find(x => x.codigo === codigo);
+  return t ? t.nombre : `(${codigo})`;
+}
+
+function devPoblarSelectsTalleres() {
+  const opts = DEV_TALLERES
+    .map(t => `<option value="${escapeAttr(t.codigo)}">${escapeHtml(t.nombre)}</option>`)
+    .join('');
+  const selManual = document.getElementById('devTaller');
+  const selPegar = document.getElementById('devPegarTaller');
+  if (selManual) selManual.innerHTML = opts;
+  if (selPegar) selPegar.innerHTML = opts;
+}
+
+function devSincronizarConfig() {
+  const inputAud = document.getElementById('devCodAuditoria');
+  const inputAnio = document.getElementById('devAnio');
+  const chk = document.getElementById('devHabilitarConfig');
+  if (!inputAud || !inputAnio || !chk) return;
+
+  inputAud.value = devState.codAuditoria || '120';
+  inputAnio.value = devState.anio || String(new Date().getFullYear());
+  chk.checked = !!devState.habilitarEdicionConfig;
+  inputAud.disabled = !chk.checked;
+  inputAnio.disabled = !chk.checked;
+}
+
+function devAlternarConfig() {
+  const chk = document.getElementById('devHabilitarConfig');
+  devState.habilitarEdicionConfig = !!(chk && chk.checked);
+  document.getElementById('devCodAuditoria').disabled = !devState.habilitarEdicionConfig;
+  document.getElementById('devAnio').disabled = !devState.habilitarEdicionConfig;
+  devGuardar();
+}
+
+function devGuardarConfig() {
+  const aud = document.getElementById('devCodAuditoria').value.trim();
+  const anio = document.getElementById('devAnio').value.trim();
+  devState.codAuditoria = aud || '120';
+  devState.anio = anio || String(new Date().getFullYear());
+  devGuardar();
+  devRender();
+}
+
+function devActualizarCamposFormulario() {
+  const cat = document.getElementById('devCategoria').value;
+  const wrapConv = document.getElementById('devConvenioWrap');
+  const estado = document.getElementById('devEstado').value;
+  const btnPaq50 = document.getElementById('devBtnCompletar50');
+
+  if (wrapConv) {
+    wrapConv.style.display = cat === 'UP' ? '' : 'none';
+  }
+  if (btnPaq50) {
+    btnPaq50.style.display = estado === 'cerrado' ? '' : 'none';
+  }
+  devActualizarPreviewCantidad();
+}
+
+function devCompletarPaquete50() {
+  const desdeInput = document.getElementById('devDesde');
+  const hastaInput = document.getElementById('devHasta');
+  const desde = parseInt(desdeInput.value, 10);
+  if (isNaN(desde) || desde <= 0) {
+    desdeInput.focus();
+    return;
+  }
+  hastaInput.value = desde + 49;
+  devActualizarPreviewCantidad();
+}
+
+function devActualizarPreviewCantidad() {
+  const info = document.getElementById('devCantidadInfo');
+  if (!info) return;
+  const desde = parseInt(document.getElementById('devDesde').value, 10);
+  const hasta = parseInt(document.getElementById('devHasta').value, 10);
+  const estado = document.getElementById('devEstado').value;
+
+  if (isNaN(desde) || isNaN(hasta)) {
+    info.textContent = '';
+    return;
+  }
+  if (hasta < desde) {
+    info.style.color = '#dc2626';
+    info.textContent = '⚠ "Hasta" debe ser mayor o igual que "Desde".';
+    return;
+  }
+  const cant = hasta - desde + 1;
+  info.style.color = '#15803d';
+  if (estado === 'cerrado') {
+    const paq = cant / 50;
+    const paqTexto = Number.isInteger(paq)
+      ? `${paq} ${paq === 1 ? 'paquete cerrado' : 'paquetes cerrados'}`
+      : `${paq.toFixed(2)} paq. (revisar múltiplo de 50)`;
+    info.textContent = `= ${devFormatearEntero(cant)} obleas (${paqTexto})`;
+  } else {
+    info.textContent = `= ${devFormatearEntero(cant)} obleas libres`;
+  }
+}
+
+function devGuardarItem(e) {
+  e.preventDefault();
+  const taller = document.getElementById('devTaller').value;
+  const categoria = document.getElementById('devCategoria').value;
+  const serie = document.getElementById('devSerie').value.trim().toUpperCase();
+  const convenioProv = categoria === 'UP' && document.getElementById('devConvenio').value === 'provincial';
+  const estado = document.getElementById('devEstado').value;
+  const desde = parseInt(document.getElementById('devDesde').value, 10);
+  const hasta = parseInt(document.getElementById('devHasta').value, 10);
+
+  if (!taller || !categoria || !serie) {
+    alert('Completá Taller, Categoría y Serie.');
+    return;
+  }
+  if (isNaN(desde) || isNaN(hasta) || desde <= 0 || hasta < desde) {
+    alert('Ingresá un rango válido (Desde > 0 y Hasta ≥ Desde).');
+    return;
+  }
+
+  const nuevo = {
+    id: devEditandoId || devGenerarId(),
+    taller,
+    categoria,
+    serie,
+    convenioProv,
+    estado,
+    desde,
+    hasta
+  };
+
+  if (devEditandoId) {
+    const idx = devState.items.findIndex(x => x.id === devEditandoId);
+    if (idx !== -1) {
+      devState.items[idx] = nuevo;
+    }
+    devCancelarEdicion(false);
+  } else {
+    devState.items.push(nuevo);
+    document.getElementById('devDesde').value = '';
+    document.getElementById('devHasta').value = '';
+    devActualizarPreviewCantidad();
+  }
+
+  devGuardar();
+  devRender();
+}
+
+function devEditarItem(id) {
+  const it = devState.items.find(x => x.id === id);
+  if (!it) return;
+
+  devEditandoId = id;
+  document.getElementById('devTaller').value = it.taller;
+  document.getElementById('devCategoria').value = it.categoria;
+  document.getElementById('devSerie').value = it.serie;
+  document.getElementById('devConvenio').value = it.convenioProv ? 'provincial' : 'nacional';
+  document.getElementById('devEstado').value = it.estado;
+  document.getElementById('devDesde').value = it.desde;
+  document.getElementById('devHasta').value = it.hasta;
+
+  document.getElementById('devBtnGuardar').textContent = 'Guardar cambios';
+  document.getElementById('devBtnCancelar').style.display = '';
+  devActualizarCamposFormulario();
+  devRender();
+  document.getElementById('devForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function devCancelarEdicion(reRender = true) {
+  devEditandoId = null;
+  document.getElementById('devBtnGuardar').textContent = 'Agregar paquete';
+  document.getElementById('devBtnCancelar').style.display = 'none';
+  document.getElementById('devDesde').value = '';
+  document.getElementById('devHasta').value = '';
+  devActualizarPreviewCantidad();
+  if (reRender) devRender();
+}
+
+function devEliminarItem(id) {
+  if (!confirm('¿Querés eliminar este paquete cargado?')) return;
+  devState.items = devState.items.filter(x => x.id !== id);
+  if (devEditandoId === id) devCancelarEdicion(false);
+  devGuardar();
+  devRender();
+}
+
+function devBorrarTodo() {
+  if (devState.items.length === 0) return;
+  if (!confirm('¿Querés borrar todos los paquetes cargados en Canje Fin de Año?')) return;
+  devState.items = [];
+  devCancelarEdicion(false);
+  devGuardar();
+  devRender();
+}
+
+/* --- Importador rápido opcional (pegar tabla copiada del sistema CENT) --- */
+function devAlternarPanelPegar() {
+  const panel = document.getElementById('devPanelPegar');
+  if (!panel) return;
+  panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+}
+
+function devNormalizarCategoria(raw) {
+  const t = String(raw || '').trim().toLowerCase();
+  if (t.includes('mercosur')) return 'Mercosur';
+  if (t === 'up' || t.includes('unidades particulares') || t.startsWith('up ')) return 'UP';
+  if (t.includes('vtjl')) return 'VTJL';
+  return null;
+}
+
+function devImportarDesdeTexto() {
+  const taller = document.getElementById('devPegarTaller').value;
+  const texto = document.getElementById('devPegarTexto').value;
+  const msg = document.getElementById('devPegarMsg');
+
+  if (!texto.trim()) {
+    msg.style.color = '#dc2626';
+    msg.textContent = 'Pegá primero las filas copiadas de la tabla del sistema.';
+    return;
+  }
+
+  const lineas = texto.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  let agregados = 0;
+  let ignorados = 0;
+
+  lineas.forEach(linea => {
+    const cols = linea.split('\t').map(c => c.trim());
+    if (cols.length < 5) return;
+
+    const categoria = devNormalizarCategoria(cols[0]);
+    if (!categoria) return; // salta encabezado "Tipo | Serie | ..."
+
+    const serie = cols[1].toUpperCase();
+    const rangoMatch = cols[2].match(/(\d+)\s*-\s*(\d+)/);
+    if (!rangoMatch) return;
+
+    const rangoDesde = parseInt(rangoMatch[1], 10);
+    const rangoHasta = parseInt(rangoMatch[2], 10);
+    const convenioRaw = (cols[3] || '').toLowerCase();
+    const estadoRaw = (cols[4] || '').toLowerCase();
+    const proximoRaw = cols[5] || '';
+
+    // Ignorar Fuera de Stock y Abierto (0 libres)
+    if (estadoRaw.includes('fuera de stock')) {
+      ignorados++;
+      return;
+    }
+
+    let estado = null;
+    let desde = rangoDesde;
+    let hasta = rangoHasta;
+
+    if (estadoRaw.includes('cerrado')) {
+      estado = 'cerrado';
+    } else if (estadoRaw.includes('abierto')) {
+      const libresMatch = estadoRaw.match(/(\d+)\s*libre/);
+      const libres = libresMatch ? parseInt(libresMatch[1], 10) : 0;
+      if (libres <= 0) {
+        ignorados++;
+        return;
+      }
+      estado = 'abierto';
+      // Intentar tomar el "Próximo Cert" (ej: "(Mercosur) W - 525192")
+      const proxMatch = proximoRaw.match(/-\s*0*(\d+)\s*$/);
+      if (proxMatch) {
+        desde = parseInt(proxMatch[1], 10);
+      } else {
+        desde = rangoHasta - libres + 1;
+      }
+    } else {
+      ignorados++;
+      return;
+    }
+
+    if (isNaN(desde) || isNaN(hasta) || hasta < desde) return;
+
+    const convenioProv = categoria === 'UP' && convenioRaw.includes('prov');
+    const existe = devState.items.some(x =>
+      x.taller === taller &&
+      x.categoria === categoria &&
+      x.serie === serie &&
+      x.convenioProv === convenioProv &&
+      x.estado === estado &&
+      x.desde === desde &&
+      x.hasta === hasta
+    );
+
+    if (!existe) {
+      devState.items.push({
+        id: devGenerarId(),
+        taller,
+        categoria,
+        serie,
+        convenioProv,
+        estado,
+        desde,
+        hasta
+      });
+      agregados++;
+    }
+  });
+
+  devGuardar();
+  devRender();
+
+  msg.style.color = agregados > 0 ? '#15803d' : '#b45309';
+  msg.textContent = `✓ Importados: ${agregados} paquetes válidos (ignorados Fuera de Stock / 0 libres: ${ignorados}).`;
+  if (agregados > 0) {
+    document.getElementById('devPegarTexto').value = '';
+  }
+}
+
+/* --- Motor de unificación de rangos contiguos --- */
+function devUnificarRangos(lista) {
+  const grupos = new Map();
+
+  lista.forEach(it => {
+    const clave = `${it.taller}|${it.categoria}|${it.serie}|${it.convenioProv ? 'P' : 'N'}`;
+    if (!grupos.has(clave)) grupos.set(clave, []);
+    grupos.get(clave).push({
+      taller: it.taller,
+      categoria: it.categoria,
+      serie: it.serie,
+      convenioProv: !!it.convenioProv,
+      desde: Number(it.desde),
+      hasta: Number(it.hasta)
+    });
+  });
+
+  const unificados = [];
+  grupos.forEach(arr => {
+    arr.sort((a, b) => a.desde - b.desde || a.hasta - b.hasta);
+    const merged = [];
+    arr.forEach(cur => {
+      const prev = merged[merged.length - 1];
+      if (prev && cur.desde <= prev.hasta + 1) {
+        if (cur.hasta > prev.hasta) prev.hasta = cur.hasta;
+      } else {
+        merged.push(Object.assign({}, cur));
+      }
+    });
+    merged.forEach(m => {
+      m.cantidad = m.hasta - m.desde + 1;
+      unificados.push(m);
+    });
+  });
+
+  unificados.sort((a, b) => {
+    const ordCat = (DEV_CAT_ORDEN[a.categoria] || 9) - (DEV_CAT_ORDEN[b.categoria] || 9);
+    if (ordCat !== 0) return ordCat;
+    const ordTaller = Number(a.taller) - Number(b.taller);
+    if (ordTaller !== 0) return ordTaller;
+    if (a.convenioProv !== b.convenioProv) return a.convenioProv ? 1 : -1;
+    if (a.serie !== b.serie) return a.serie.localeCompare(b.serie);
+    return a.desde - b.desde;
+  });
+
+  return unificados;
+}
+
+function devCalcularResumenes() {
+  const unificados = devUnificarRangos(devState.items);
+  const cerradosItems = devState.items.filter(x => x.estado === 'cerrado');
+  const cerradosUnificados = devUnificarRangos(cerradosItems);
+
+  let totalPaquetesCerrados = 0;
+  let totalObleasCerradas = 0;
+  cerradosUnificados.forEach(c => {
+    c.paquetes = c.cantidad / 50;
+    totalPaquetesCerrados += c.paquetes;
+    totalObleasCerradas += c.cantidad;
+  });
+
+  const porCat = {
+    Mercosur: unificados.filter(x => x.categoria === 'Mercosur'),
+    UP: unificados.filter(x => x.categoria === 'UP'),
+    VTJL: unificados.filter(x => x.categoria === 'VTJL')
+  };
+
+  const totMercosur = porCat.Mercosur.reduce((a, b) => a + b.cantidad, 0);
+  const totUP = porCat.UP.reduce((a, b) => a + b.cantidad, 0);
+  const totVTJL = porCat.VTJL.reduce((a, b) => a + b.cantidad, 0);
+  const totGeneral = totMercosur + totUP + totVTJL;
+
+  return {
+    unificados,
+    porCat,
+    totMercosur,
+    totUP,
+    totVTJL,
+    totGeneral,
+    cerradosUnificados,
+    totalPaquetesCerrados,
+    totalObleasCerradas
+  };
+}
+
+function devRender() {
+  const res = devCalcularResumenes();
+  const codAud = devState.codAuditoria || '120';
+  const anio = devState.anio || String(new Date().getFullYear());
+
+  // 1. Resumen numérico superior
+  const elTotObleas = document.getElementById('devStatTotalObleas');
+  const elTotCerrados = document.getElementById('devStatCerrados');
+  const elTotMerc = document.getElementById('devStatMercosur');
+  const elTotUpVtjl = document.getElementById('devStatUpVtjl');
+  if (elTotObleas) elTotObleas.textContent = devFormatearEntero(res.totGeneral);
+  if (elTotCerrados) {
+    const paqStr = Number.isInteger(res.totalPaquetesCerrados)
+      ? res.totalPaquetesCerrados
+      : res.totalPaquetesCerrados.toFixed(1);
+    elTotCerrados.textContent = `${paqStr} paq. (${devFormatearEntero(res.totalObleasCerradas)})`;
+  }
+  if (elTotMerc) elTotMerc.textContent = devFormatearEntero(res.totMercosur);
+  if (elTotUpVtjl) elTotUpVtjl.textContent = `${devFormatearEntero(res.totUP)} / ${devFormatearEntero(res.totVTJL)}`;
+
+  // 2. Apartado de Paquetes Cerrados
+  const cerradosWrap = document.getElementById('devCerradosWrap');
+  if (cerradosWrap) {
+    if (res.cerradosUnificados.length === 0) {
+      cerradosWrap.innerHTML = '<div style="text-align:center; color:#6b7280; padding:12px;">No hay paquetes cerrados cargados todavía.</div>';
+    } else {
+      const filasCerr = res.cerradosUnificados.map(c => {
+        const paqStr = Number.isInteger(c.paquetes) ? c.paquetes : c.paquetes.toFixed(2);
+        return `<tr>
+          <td><strong>${escapeHtml(codAud + '/' + c.taller)}</strong></td>
+          <td>${escapeHtml(devEtiquetaCategoria(c.categoria, c.serie, c.convenioProv))}</td>
+          <td class="num">${devFormatearEntero(c.desde)}</td>
+          <td class="num">${devFormatearEntero(c.hasta)}</td>
+          <td class="num"><strong>${paqStr}</strong></td>
+          <td class="num">${devFormatearEntero(c.cantidad)}</td>
+        </tr>`;
+      }).join('');
+
+      const paqTotStr = Number.isInteger(res.totalPaquetesCerrados)
+        ? res.totalPaquetesCerrados
+        : res.totalPaquetesCerrados.toFixed(2);
+
+      cerradosWrap.innerHTML = `
+        <table class="dev-table">
+          <thead>
+            <tr>
+              <th>cód.Audit/TRT</th>
+              <th>Categoría / Serie</th>
+              <th class="num">Desde</th>
+              <th class="num">Hasta</th>
+              <th class="num">Paquetes (x50)</th>
+              <th class="num">Obleas</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filasCerr}
+            <tr class="dev-row-subtotal">
+              <td colspan="4"><strong>TOTAL PAQUETES CERRADOS</strong></td>
+              <td class="num"><strong>${paqTotStr}</strong></td>
+              <td class="num"><strong>${devFormatearEntero(res.totalObleasCerradas)}</strong></td>
+            </tr>
+          </tbody>
+        </table>`;
+    }
+  }
+
+  // 3. Vista Previa del Anexo (Rangos unificados exactos al Excel)
+  const anexoWrap = document.getElementById('devAnexoWrap');
+  if (anexoWrap) {
+    if (res.unificados.length === 0) {
+      anexoWrap.innerHTML = '<div style="text-align:center; color:#6b7280; padding:14px;">Cargá paquetes arriba para ver el Anexo unificado.</div>';
+    } else {
+      const renderBloque = (rows, labelTotal, totalVal) => {
+        const htmlRows = rows.map(r => `
+          <tr>
+            <td class="center"><strong>${escapeHtml(codAud + '/' + r.taller)}</strong></td>
+            <td>${escapeHtml(devEtiquetaCategoria(r.categoria, r.serie, r.convenioProv))}</td>
+            <td class="num">${devFormatearEntero(r.desde)}</td>
+            <td class="num">${devFormatearEntero(r.hasta)}</td>
+            <td class="num">${devFormatearEntero(r.cantidad)}</td>
+          </tr>`).join('');
+        return htmlRows + `
+          <tr class="dev-row-subtotal">
+            <td></td>
+            <td colspan="3"><strong>${labelTotal}</strong></td>
+            <td class="num"><strong>${devFormatearEntero(totalVal)}</strong></td>
+          </tr>`;
+      };
+
+      anexoWrap.innerHTML = `
+        <div class="dev-anexo-titulo">
+          <div><strong>ANEXO</strong></div>
+          <div><strong>AUDITORÍA ${escapeHtml(codAud)} - CANJE OBLEAS Y CERTIFICADOS AÑO ${escapeHtml(anio)} A LOS TRT POR ESTAR FUERA DE VIGENCIA</strong></div>
+        </div>
+        <table class="dev-table">
+          <thead>
+            <tr>
+              <th class="center">cód.Audit/TRT</th>
+              <th>cat.</th>
+              <th class="num">desde</th>
+              <th class="num">hasta</th>
+              <th class="num">cantidad</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${renderBloque(res.porCat.Mercosur, 'TOTAL MERCOSUR', res.totMercosur)}
+            ${renderBloque(res.porCat.UP, 'TOTAL UNIDADES PARTICULARES', res.totUP)}
+            ${renderBloque(res.porCat.VTJL, 'TOTAL VTJL', res.totVTJL)}
+            <tr class="dev-row-grandtotal">
+              <td colspan="4"><strong>TOTAL OBLEAS CANJEADAS</strong></td>
+              <td class="num"><strong>${devFormatearEntero(res.totGeneral)}</strong></td>
+            </tr>
+          </tbody>
+        </table>`;
+    }
+  }
+
+  // 4. Listado de paquetes cargados (para editar / eliminar individualmente)
+  const itemsWrap = document.getElementById('devItemsWrap');
+  if (itemsWrap) {
+    if (devState.items.length === 0) {
+      itemsWrap.innerHTML = '<div style="text-align:center; color:#6b7280; padding:12px;">Sin paquetes cargados.</div>';
+    } else {
+      const ordenados = [...devState.items].sort((a, b) => {
+        const c = (DEV_CAT_ORDEN[a.categoria] || 9) - (DEV_CAT_ORDEN[b.categoria] || 9);
+        if (c !== 0) return c;
+        const t = Number(a.taller) - Number(b.taller);
+        if (t !== 0) return t;
+        return Number(a.desde) - Number(b.desde);
+      });
+
+      itemsWrap.innerHTML = `
+        <table class="dev-table">
+          <thead>
+            <tr>
+              <th>Taller</th>
+              <th>Categoría</th>
+              <th>Estado</th>
+              <th class="num">Desde</th>
+              <th class="num">Hasta</th>
+              <th class="num">Obleas</th>
+              <th class="center" style="width:90px;">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${ordenados.map(it => {
+              const cant = Number(it.hasta) - Number(it.desde) + 1;
+              const badge = it.estado === 'cerrado'
+                ? '<span class="dev-badge-cerrado">Cerrado</span>'
+                : '<span class="dev-badge-abierto">Abierto</span>';
+              const rowCls = it.id === devEditandoId ? ' class="dev-row-editing"' : '';
+              return `<tr${rowCls}>
+                <td>${escapeHtml(codAud + '/' + it.taller)}</td>
+                <td>${escapeHtml(devEtiquetaCategoria(it.categoria, it.serie, it.convenioProv))}</td>
+                <td>${badge}</td>
+                <td class="num">${devFormatearEntero(it.desde)}</td>
+                <td class="num">${devFormatearEntero(it.hasta)}</td>
+                <td class="num">${devFormatearEntero(cant)}</td>
+                <td class="center">
+                  <button type="button" class="dev-btn-icon dev-btn-edit" onclick="devEditarItem('${escapeAttr(it.id)}')" title="Editar">✎</button>
+                  <button type="button" class="dev-btn-icon dev-btn-del" onclick="devEliminarItem('${escapeAttr(it.id)}')" title="Eliminar">✕</button>
+                </td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>`;
+    }
+  }
+}
+
+async function devExportarExcel() {
+  if (typeof ExcelJS === 'undefined') {
+    alert('No se pudo cargar la librería de Excel. Verificá tu conexión a internet.');
+    return;
+  }
+
+  const res = devCalcularResumenes();
+  if (res.unificados.length === 0) {
+    alert('No hay paquetes cargados para exportar.');
+    return;
+  }
+
+  const codAud = devState.codAuditoria || '120';
+  const anio = devState.anio || String(new Date().getFullYear());
+
+  const wb = new ExcelJS.Workbook();
+  wb.calcProperties.fullCalcOnLoad = true;
+
+  // ==================== HOJA 1: ANEXO CANJES ====================
+  const ws = wb.addWorksheet('Anexo Canjes');
+  ws.columns = [
+    { width: 4 },  // A (margen izquierdo como en el modelo)
+    { width: 16 }, // B: cód.Audit/TRT
+    { width: 24 }, // C: cat.
+    { width: 14 }, // D: desde
+    { width: 14 }, // E: hasta
+    { width: 14 }  // F: cantidad
+  ];
+
+  const bordeFino = {
+    top: { style: 'thin', color: { argb: 'FF000000' } },
+    left: { style: 'thin', color: { argb: 'FF000000' } },
+    bottom: { style: 'thin', color: { argb: 'FF000000' } },
+    right: { style: 'thin', color: { argb: 'FF000000' } }
+  };
+
+  const bordeMedio = {
+    top: { style: 'medium', color: { argb: 'FF000000' } },
+    left: { style: 'thin', color: { argb: 'FF000000' } },
+    bottom: { style: 'medium', color: { argb: 'FF000000' } },
+    right: { style: 'thin', color: { argb: 'FF000000' } }
+  };
+
+  const fillGris = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9D9D9' } };
+  const fillGrisOscuro = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFBFBFBF' } };
+
+  // Fila 1: ANEXO
+  ws.mergeCells('B1:F1');
+  const c1 = ws.getCell('B1');
+  c1.value = 'ANEXO';
+  c1.font = { name: 'Arial', size: 11, bold: true };
+  c1.alignment = { horizontal: 'center', vertical: 'middle' };
+  ws.getRow(1).height = 22;
+
+  // Fila 2: Título
+  ws.mergeCells('B2:F2');
+  const c2 = ws.getCell('B2');
+  c2.value = `AUDITORÍA ${codAud} - CANJE OBLEAS Y CERTIFICADOS AÑO ${anio} A LOS TRT POR ESTAR FUERA DE VIGENCIA`;
+  c2.font = { name: 'Arial', size: 10, bold: true };
+  c2.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+  ws.getRow(2).height = 30;
+
+  // Fila 3: Encabezados
+  const headers = ['cód.Audit/TRT', 'cat.', 'desde', 'hasta', 'cantidad'];
+  const rHead = ws.getRow(3);
+  headers.forEach((h, i) => {
+    const cell = rHead.getCell(i + 2);
+    cell.value = h;
+    cell.font = { name: 'Arial', size: 10, bold: true };
+    cell.fill = fillGris;
+    cell.border = bordeFino;
+    cell.alignment = { horizontal: 'center', vertical: 'middle' };
+  });
+  rHead.height = 20;
+
+  let r = 4;
+  const escribirBloque = (rows, labelSubtotal, totalVal) => {
+    const startRow = r;
+    rows.forEach(item => {
+      const row = ws.getRow(r);
+      row.getCell(2).value = `${codAud}/${item.taller}`;
+      row.getCell(2).font = { name: 'Arial', size: 10, bold: true };
+      row.getCell(2).alignment = { horizontal: 'center', vertical: 'middle' };
+
+      row.getCell(3).value = devEtiquetaCategoria(item.categoria, item.serie, item.convenioProv);
+      row.getCell(3).font = { name: 'Arial', size: 10 };
+      row.getCell(3).alignment = { horizontal: 'center', vertical: 'middle' };
+
+      row.getCell(4).value = item.desde;
+      row.getCell(4).font = { name: 'Arial', size: 10 };
+      row.getCell(4).numFmt = '#,##0';
+      row.getCell(4).alignment = { horizontal: 'right', vertical: 'middle' };
+
+      row.getCell(5).value = item.hasta;
+      row.getCell(5).font = { name: 'Arial', size: 10 };
+      row.getCell(5).numFmt = '#,##0';
+      row.getCell(5).alignment = { horizontal: 'right', vertical: 'middle' };
+
+      row.getCell(6).value = { formula: `E${r}-D${r}+1`, result: item.cantidad };
+      row.getCell(6).font = { name: 'Arial', size: 10 };
+      row.getCell(6).numFmt = '#,##0';
+      row.getCell(6).alignment = { horizontal: 'center', vertical: 'middle' };
+
+      for (let c = 2; c <= 6; c++) row.getCell(c).border = bordeFino;
+      r++;
+    });
+
+    const endRow = r - 1;
+    const rTot = ws.getRow(r);
+    ws.mergeCells(`C${r}:E${r}`);
+    rTot.getCell(2).value = '';
+    rTot.getCell(3).value = labelSubtotal;
+    rTot.getCell(3).font = { name: 'Arial', size: 10, bold: true };
+    rTot.getCell(3).alignment = { horizontal: 'left', vertical: 'middle' };
+
+    rTot.getCell(6).value = rows.length > 0
+      ? { formula: `SUM(F${startRow}:F${endRow})`, result: totalVal }
+      : 0;
+    rTot.getCell(6).font = { name: 'Arial', size: 10, bold: true };
+    rTot.getCell(6).numFmt = '#,##0';
+    rTot.getCell(6).alignment = { horizontal: 'center', vertical: 'middle' };
+
+    for (let c = 2; c <= 6; c++) {
+      rTot.getCell(c).fill = fillGris;
+      rTot.getCell(c).border = bordeMedio;
+    }
+    const subtotalRowNum = r;
+    r++;
+    return subtotalRowNum;
+  };
+
+  const rowTotMerc = escribirBloque(res.porCat.Mercosur, 'TOTAL MERCOSUR', res.totMercosur);
+  const rowTotUP = escribirBloque(res.porCat.UP, 'TOTAL UNIDADES PARTICULARES', res.totUP);
+  const rowTotVTJL = escribirBloque(res.porCat.VTJL, 'TOTAL VTJL', res.totVTJL);
+
+  // Fila final: TOTAL OBLEAS CANJEADAS
+  const rGrand = ws.getRow(r);
+  ws.mergeCells(`B${r}:E${r}`);
+  rGrand.getCell(2).value = 'TOTAL OBLEAS CANJEADAS';
+  rGrand.getCell(2).font = { name: 'Arial', size: 10, bold: true };
+  rGrand.getCell(2).alignment = { horizontal: 'left', vertical: 'middle' };
+
+  rGrand.getCell(6).value = {
+    formula: `F${rowTotMerc}+F${rowTotUP}+F${rowTotVTJL}`,
+    result: res.totGeneral
+  };
+  rGrand.getCell(6).font = { name: 'Arial', size: 10, bold: true };
+  rGrand.getCell(6).numFmt = '#,##0';
+  rGrand.getCell(6).alignment = { horizontal: 'center', vertical: 'middle' };
+
+  for (let c = 2; c <= 6; c++) {
+    rGrand.getCell(c).border = bordeMedio;
+  }
+  rGrand.getCell(6).fill = fillGrisOscuro;
+
+  // ==================== HOJA 2: PAQUETES CERRADOS ====================
+  const wsCerr = wb.addWorksheet('Paquetes Cerrados');
+  wsCerr.columns = [
+    { width: 16 }, // A: cód.Audit/TRT
+    { width: 24 }, // B: cat.
+    { width: 14 }, // C: desde
+    { width: 14 }, // D: hasta
+    { width: 16 }, // E: paquetes (x50)
+    { width: 14 }  // F: obleas
+  ];
+
+  wsCerr.mergeCells('A1:F1');
+  const tc1 = wsCerr.getCell('A1');
+  tc1.value = `CONTROL DE PAQUETES CERRADOS (x50) - AUDITORÍA ${codAud} - AÑO ${anio}`;
+  tc1.font = { name: 'Arial', size: 11, bold: true };
+  tc1.alignment = { horizontal: 'center', vertical: 'middle' };
+  wsCerr.getRow(1).height = 24;
+
+  const hCerr = ['cód.Audit/TRT', 'cat.', 'desde', 'hasta', 'paquetes (x50)', 'obleas'];
+  const rHCerr = wsCerr.getRow(2);
+  hCerr.forEach((h, i) => {
+    const cell = rHCerr.getCell(i + 1);
+    cell.value = h;
+    cell.font = { name: 'Arial', size: 10, bold: true };
+    cell.fill = fillGris;
+    cell.border = bordeFino;
+    cell.alignment = { horizontal: 'center', vertical: 'middle' };
+  });
+
+  let rc = 3;
+  res.cerradosUnificados.forEach(c => {
+    const row = wsCerr.getRow(rc);
+    row.getCell(1).value = `${codAud}/${c.taller}`;
+    row.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
+    row.getCell(2).value = devEtiquetaCategoria(c.categoria, c.serie, c.convenioProv);
+    row.getCell(3).value = c.desde;
+    row.getCell(3).numFmt = '#,##0';
+    row.getCell(4).value = c.hasta;
+    row.getCell(4).numFmt = '#,##0';
+    row.getCell(5).value = { formula: `(D${rc}-C${rc}+1)/50`, result: c.paquetes };
+    row.getCell(5).numFmt = '0.##';
+    row.getCell(6).value = { formula: `D${rc}-C${rc}+1`, result: c.cantidad };
+    row.getCell(6).numFmt = '#,##0';
+
+    for (let col = 1; col <= 6; col++) {
+      row.getCell(col).font = { name: 'Arial', size: 10 };
+      row.getCell(col).border = bordeFino;
+    }
+    rc++;
+  });
+
+  const rTotCerr = wsCerr.getRow(rc);
+  wsCerr.mergeCells(`A${rc}:D${rc}`);
+  rTotCerr.getCell(1).value = 'TOTAL PAQUETES CERRADOS';
+  rTotCerr.getCell(1).font = { name: 'Arial', size: 10, bold: true };
+  rTotCerr.getCell(5).value = res.cerradosUnificados.length > 0
+    ? { formula: `SUM(E3:E${rc - 1})`, result: res.totalPaquetesCerrados }
+    : 0;
+  rTotCerr.getCell(5).numFmt = '0.##';
+  rTotCerr.getCell(6).value = res.cerradosUnificados.length > 0
+    ? { formula: `SUM(F3:F${rc - 1})`, result: res.totalObleasCerradas }
+    : 0;
+  rTotCerr.getCell(6).numFmt = '#,##0';
+  for (let col = 1; col <= 6; col++) {
+    rTotCerr.getCell(col).font = { name: 'Arial', size: 10, bold: true };
+    rTotCerr.getCell(col).fill = fillGris;
+    rTotCerr.getCell(col).border = bordeMedio;
+  }
+
+  const buffer = await wb.xlsx.writeBuffer();
+  const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const nombreArchivo = `AR ${codAud} Anexo canjes ${anio}.xlsx`;
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = nombreArchivo;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+devPoblarSelectsTalleres();
+devSincronizarConfig();
+devActualizarCamposFormulario();
+devRender();
