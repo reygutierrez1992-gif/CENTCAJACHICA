@@ -9,7 +9,7 @@ const CORE_ASSETS = [
   './js/cajaChica.js',
   './js/movilidad.js',
   './js/convenios.js',
-  './js/devoluciones.js',
+  './js/canjes.js',
   './logo_cent.jfif',
   './logo_transporte.png',
   './icons/icon-192.png',
