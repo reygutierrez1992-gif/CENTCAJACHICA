@@ -22,6 +22,9 @@ const DEV_DEFAULT = {
 
 let devState = devCargar();
 let devEditandoId = null;
+let devSeleccionados = new Set();
+let devUltimoIndiceClick = null;
+let devUltimoOrdenIds = [];
 
 function devGenerarId() {
   return 'dev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
@@ -238,7 +241,55 @@ function devCancelarEdicion(reRender = true) {
 function devEliminarItem(id) {
   if (!confirm('¿Querés eliminar este paquete cargado?')) return;
   devState.items = devState.items.filter(x => x.id !== id);
+  devSeleccionados.delete(id);
+  devUltimoIndiceClick = null;
   if (devEditandoId === id) devCancelarEdicion(false);
+  devGuardar();
+  devRender();
+}
+
+function devToggleSeleccionFila(event, idx, id) {
+  const marcado = !!(event && event.target && event.target.checked);
+  if (event && event.shiftKey && devUltimoIndiceClick !== null && devUltimoOrdenIds.length > 0) {
+    const inicio = Math.min(devUltimoIndiceClick, idx);
+    const fin = Math.max(devUltimoIndiceClick, idx);
+    for (let i = inicio; i <= fin; i++) {
+      const targetId = devUltimoOrdenIds[i];
+      if (!targetId) continue;
+      if (marcado) devSeleccionados.add(targetId);
+      else devSeleccionados.delete(targetId);
+    }
+  } else {
+    if (marcado) devSeleccionados.add(id);
+    else devSeleccionados.delete(id);
+  }
+  devUltimoIndiceClick = idx;
+  devRender();
+}
+
+function devToggleSeleccionarTodos(marcado) {
+  devSeleccionados.clear();
+  if (marcado) {
+    devUltimoOrdenIds.forEach(id => devSeleccionados.add(id));
+  }
+  devUltimoIndiceClick = null;
+  devRender();
+}
+
+function devEliminarSeleccionados() {
+  const cant = devSeleccionados.size;
+  if (cant === 0) return;
+  const msg = cant === 1
+    ? '¿Querés eliminar 1 paquete seleccionado?'
+    : `¿Querés eliminar los ${cant} paquetes seleccionados?`;
+  if (!confirm(msg)) return;
+
+  devState.items = devState.items.filter(x => !devSeleccionados.has(x.id));
+  if (devEditandoId && devSeleccionados.has(devEditandoId)) {
+    devCancelarEdicion(false);
+  }
+  devSeleccionados.clear();
+  devUltimoIndiceClick = null;
   devGuardar();
   devRender();
 }
@@ -247,6 +298,8 @@ function devBorrarTodo() {
   if (devState.items.length === 0) return;
   if (!confirm('¿Querés borrar todos los paquetes cargados en Canje Fin de Año?')) return;
   devState.items = [];
+  devSeleccionados.clear();
+  devUltimoIndiceClick = null;
   devCancelarEdicion(false);
   devGuardar();
   devRender();
@@ -571,10 +624,19 @@ function devRender() {
     }
   }
 
-  // 4. Listado de paquetes cargados (para editar / eliminar individualmente)
+  // 4. Listado de paquetes cargados (para editar / eliminar individualmente o en lote con Shift+Clic)
   const itemsWrap = document.getElementById('devItemsWrap');
+  const btnElimSel = document.getElementById('devBtnEliminarSeleccion');
   if (itemsWrap) {
+    // Limpiar IDs seleccionados que ya no existan
+    const idsExistentes = new Set(devState.items.map(x => x.id));
+    devSeleccionados.forEach(id => {
+      if (!idsExistentes.has(id)) devSeleccionados.delete(id);
+    });
+
     if (devState.items.length === 0) {
+      devUltimoOrdenIds = [];
+      devUltimoIndiceClick = null;
       itemsWrap.innerHTML = '<div style="text-align:center; color:#6b7280; padding:12px;">Sin paquetes cargados.</div>';
     } else {
       const ordenados = [...devState.items].sort((a, b) => {
@@ -585,10 +647,17 @@ function devRender() {
         return Number(a.desde) - Number(b.desde);
       });
 
+      devUltimoOrdenIds = ordenados.map(x => x.id);
+      const todosMarcados = ordenados.length > 0 && ordenados.every(x => devSeleccionados.has(x.id));
+      const algunosMarcados = !todosMarcados && devSeleccionados.size > 0;
+
       itemsWrap.innerHTML = `
         <table class="dev-table">
           <thead>
             <tr>
+              <th class="center" style="width:38px;">
+                <input type="checkbox" id="devCheckAll" ${todosMarcados ? 'checked' : ''} onchange="devToggleSeleccionarTodos(this.checked)" title="Seleccionar todos" />
+              </th>
               <th>Taller</th>
               <th>Categoría</th>
               <th>Estado</th>
@@ -599,13 +668,20 @@ function devRender() {
             </tr>
           </thead>
           <tbody>
-            ${ordenados.map(it => {
+            ${ordenados.map((it, idx) => {
               const cant = Number(it.hasta) - Number(it.desde) + 1;
               const badge = it.estado === 'cerrado'
                 ? '<span class="dev-badge-cerrado">Cerrado</span>'
                 : '<span class="dev-badge-abierto">Abierto</span>';
-              const rowCls = it.id === devEditandoId ? ' class="dev-row-editing"' : '';
+              const seleccionado = devSeleccionados.has(it.id);
+              const clases = [];
+              if (it.id === devEditandoId) clases.push('dev-row-editing');
+              if (seleccionado) clases.push('dev-row-selected');
+              const rowCls = clases.length ? ` class="${clases.join(' ')}"` : '';
               return `<tr${rowCls}>
+                <td class="center">
+                  <input type="checkbox" ${seleccionado ? 'checked' : ''} onclick="devToggleSeleccionFila(event, ${idx}, '${escapeAttr(it.id)}')" title="Clic o Shift+Clic para seleccionar rango" />
+                </td>
                 <td>${escapeHtml(codAud + '/' + it.taller)}</td>
                 <td>${escapeHtml(devEtiquetaCategoria(it.categoria, it.serie, it.convenioProv))}</td>
                 <td>${badge}</td>
@@ -620,7 +696,16 @@ function devRender() {
             }).join('')}
           </tbody>
         </table>`;
+
+      const chkAll = document.getElementById('devCheckAll');
+      if (chkAll) chkAll.indeterminate = algunosMarcados;
     }
+  }
+
+  if (btnElimSel) {
+    const n = devSeleccionados.size;
+    btnElimSel.textContent = `Eliminar seleccionados (${n})`;
+    btnElimSel.disabled = n === 0;
   }
 }
 
