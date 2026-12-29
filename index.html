@@ -279,6 +279,12 @@
           Habilitar edición de Código de Auditoría y Año
         </label>
 
+        <div class="actions" style="margin-top:10px;">
+          <button type="button" class="btn-secondary btn-small" onclick="devExportarRespaldoJson()">💾 Exportar respaldo (.json)</button>
+          <button type="button" class="btn-secondary btn-small" onclick="document.getElementById('devImportarJsonInput').click()">📂 Importar respaldo (.json)</button>
+          <input type="file" id="devImportarJsonInput" accept=".json,application/json" style="display:none;" onchange="devImportarRespaldoJson(event)" />
+        </div>
+
         <div class="summary-strip">
           <div class="stat-box">
             <div class="label">Total Obleas a Devolver</div>
@@ -305,7 +311,7 @@
           <div class="grid-config">
             <div>
               <label for="devTaller">Taller</label>
-              <select id="devTaller" required></select>
+              <select id="devTaller" onchange="devActualizarPreviewCantidad()" required></select>
             </div>
             <div>
               <label for="devCategoria">Categoría</label>
@@ -317,20 +323,13 @@
             </div>
             <div>
               <label for="devSerie">Serie</label>
-              <input type="text" id="devSerie" placeholder="Ej: W, U, F, G, B" maxlength="8" required />
+              <input type="text" id="devSerie" placeholder="Ej: W, U, F, G, B" maxlength="8" oninput="devActualizarPreviewCantidad()" required />
             </div>
             <div id="devConvenioWrap" style="display:none;">
               <label for="devConvenio">Convenio (UP)</label>
-              <select id="devConvenio">
+              <select id="devConvenio" onchange="devActualizarPreviewCantidad()">
                 <option value="nacional">UP Nacional-Argentina</option>
                 <option value="provincial">UP Provincial (agrega Prov.)</option>
-              </select>
-            </div>
-            <div>
-              <label for="devEstado">Estado del Paquete</label>
-              <select id="devEstado" onchange="devActualizarCamposFormulario()">
-                <option value="cerrado">En Stock - Cerrado (x50)</option>
-                <option value="abierto">Abierto (con libres)</option>
               </select>
             </div>
             <div>
@@ -338,7 +337,7 @@
               <input type="number" id="devDesde" min="1" step="1" placeholder="Ej: 525192" oninput="devActualizarPreviewCantidad()" required />
             </div>
             <div>
-              <label for="devHasta">Hasta (Nº final del rango)</label>
+              <label for="devHasta">Hasta (múltiplo de 50: ...50 / ...00)</label>
               <div class="dev-hasta-row">
                 <input type="number" id="devHasta" min="1" step="1" placeholder="Ej: 525200" oninput="devActualizarPreviewCantidad()" required />
                 <button type="button" id="devBtnCompletar50" class="btn-secondary btn-small" onclick="devCompletarPaquete50()" title="Autocompletar Hasta = Desde + 49">+49</button>
@@ -394,6 +393,7 @@
         <div class="card-header-row">
           <h2>5. Detalle de Paquetes Cargados (Editar / Eliminar)</h2>
           <div class="card-header-actions">
+            <select id="devFiltroTaller" class="dev-filtro-select" onchange="devCambiarFiltroTaller()" title="Filtrar por taller"></select>
             <button type="button" id="devBtnEliminarSeleccion" class="btn-danger btn-small" onclick="devEliminarSeleccionados()" disabled>Eliminar seleccionados (0)</button>
             <button type="button" class="btn-secondary btn-small" onclick="devBorrarTodo()">Borrar todo</button>
           </div>
