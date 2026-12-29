@@ -73,6 +73,18 @@ body {
   margin: 0;
 }
 
+.card-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .grid-config {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -687,6 +699,18 @@ table.dev-table tr.dev-row-grandtotal td.num {
 
 table.dev-table tr.dev-row-editing td {
   background: #eff6ff;
+}
+
+table.dev-table tr.dev-row-selected td {
+  background: #fef2f2;
+}
+
+table.dev-table input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  margin: 0;
+  vertical-align: middle;
 }
 
 .dev-badge-cerrado {

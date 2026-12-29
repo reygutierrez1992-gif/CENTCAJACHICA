@@ -384,7 +384,10 @@
       <div class="card">
         <div class="card-header-row">
           <h2>5. Detalle de Paquetes Cargados (Editar / Eliminar)</h2>
-          <button type="button" class="btn-danger btn-small" onclick="devBorrarTodo()">Borrar todo</button>
+          <div class="card-header-actions">
+            <button type="button" id="devBtnEliminarSeleccion" class="btn-danger btn-small" onclick="devEliminarSeleccionados()" disabled>Eliminar seleccionados (0)</button>
+            <button type="button" class="btn-secondary btn-small" onclick="devBorrarTodo()">Borrar todo</button>
+          </div>
         </div>
         <div class="table-wrap" id="devItemsWrap"></div>
       </div>
