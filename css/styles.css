@@ -60,6 +60,19 @@ body {
   font-size: 1.05rem;
 }
 
+.card-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.card-header-row h2 {
+  margin: 0;
+}
+
 .grid-config {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
