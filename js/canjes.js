@@ -387,20 +387,87 @@ function devCompletarPaquete50() {
   devActualizarPreviewCantidad();
 }
 
+function devResolverRangoManual(desdeRaw, hastaRaw, sobranRaw) {
+  const tieneDesde = String(desdeRaw || '').trim() !== '';
+  const tieneHasta = String(hastaRaw || '').trim() !== '';
+  const tieneSobran = String(sobranRaw || '').trim() !== '';
+
+  if (!tieneHasta) {
+    return { ok: false, incompleto: true };
+  }
+
+  const hasta = parseInt(hastaRaw, 10);
+  if (isNaN(hasta) || hasta <= 0) {
+    return { ok: false, error: 'Ingresá un valor válido en "Hasta".' };
+  }
+
+  if (tieneSobran) {
+    const sobran = parseInt(sobranRaw, 10);
+    if (isNaN(sobran) || sobran <= 0) {
+      return { ok: false, error: 'En "¿Cuántas sobran?" ingresá un número entre 1 y 49 (o dejalo vacío si es cerrado).' };
+    }
+    if (sobran >= 50) {
+      return { ok: false, error: 'Si sobran 50 o más es un paquete cerrado completo: dejá "¿Cuántas sobran?" vacío y cargá Desde y Hasta.' };
+    }
+    if (hasta % 50 !== 0) {
+      return { ok: false, error: 'Para calcular sobrantes, "Hasta" debe terminar en múltiplo de 50 (...50 o ...00, ej: 100, 525200).' };
+    }
+    const paqueteInicio = hasta - 49;
+    if (tieneDesde) {
+      const desdeIngresado = parseInt(desdeRaw, 10);
+      if (isNaN(desdeIngresado) || desdeIngresado < paqueteInicio || desdeIngresado > hasta) {
+        return {
+          ok: false,
+          error: `Si indicás "Sobran", el rango debe corresponder a un solo paquete de 50 (${devFormatearEntero(paqueteInicio)} a ${devFormatearEntero(hasta)}), o dejá "Desde" vacío.`
+        };
+      }
+    }
+    const desdeCalculado = hasta - sobran + 1;
+    const analisis = devAnalizarRango(desdeCalculado, hasta);
+    if (!analisis.ok) return analisis;
+    return {
+      ok: true,
+      desde: desdeCalculado,
+      hasta,
+      paqueteInicio,
+      sobran,
+      porSobran: true,
+      segmentos: analisis.segmentos
+    };
+  }
+
+  if (!tieneDesde) {
+    return { ok: false, incompleto: true };
+  }
+
+  const desde = parseInt(desdeRaw, 10);
+  const analisis = devAnalizarRango(desde, hasta);
+  if (!analisis.ok) return analisis;
+  return {
+    ok: true,
+    desde,
+    hasta,
+    porSobran: false,
+    segmentos: analisis.segmentos
+  };
+}
+
 function devActualizarPreviewCantidad() {
   const info = document.getElementById('devCantidadInfo');
   if (!info) return;
-  const desde = parseInt(document.getElementById('devDesde').value, 10);
-  const hasta = parseInt(document.getElementById('devHasta').value, 10);
+  const desdeRaw = document.getElementById('devDesde').value;
+  const hastaRaw = document.getElementById('devHasta').value;
+  const sobranEl = document.getElementById('devSobran');
+  const sobranRaw = sobranEl ? sobranEl.value : '';
 
-  if (isNaN(desde) || isNaN(hasta)) {
-    info.textContent = '';
-    return;
-  }
-  const analisis = devAnalizarRango(desde, hasta);
-  if (!analisis.ok) {
+  const res = devResolverRangoManual(desdeRaw, hastaRaw, sobranRaw);
+  if (!res.ok) {
+    if (res.incompleto) {
+      info.textContent = '';
+      return;
+    }
     info.style.color = '#dc2626';
-    info.textContent = '⚠ ' + analisis.error;
+    info.textContent = '⚠ ' + res.error;
     return;
   }
 
@@ -410,27 +477,29 @@ function devActualizarPreviewCantidad() {
   const convenioProv = categoria === 'UP' && document.getElementById('devConvenio').value === 'provincial';
 
   if (serie) {
-    const solapa = devBuscarSolapamiento(taller, categoria, serie, convenioProv, desde, hasta, devEditandoId);
+    const solapa = devBuscarSolapamiento(taller, categoria, serie, convenioProv, res.desde, res.hasta, devEditandoId);
     if (solapa) {
       info.style.color = '#b45309';
-      info.textContent = `⚠ Atención: este rango se superpone con uno ya cargado (${devFormatearEntero(solapa.desde)} - ${devFormatearEntero(solapa.hasta)}).`;
+      info.textContent = `⚠ Atención: este rango (${devFormatearEntero(res.desde)} - ${devFormatearEntero(res.hasta)}) se superpone con uno ya cargado (${devFormatearEntero(solapa.desde)} - ${devFormatearEntero(solapa.hasta)}).`;
       return;
     }
   }
 
-  const cantTotal = hasta - desde + 1;
+  const cantTotal = res.hasta - res.desde + 1;
   info.style.color = '#15803d';
-  if (analisis.segmentos.length === 1) {
-    const seg = analisis.segmentos[0];
+  if (res.porSobran) {
+    info.textContent = `✓ Paquete Abierto (${devFormatearEntero(res.paqueteInicio)} – ${devFormatearEntero(res.hasta)}): sobran ${res.sobran} — rango del ${devFormatearEntero(res.desde)} al ${devFormatearEntero(res.hasta)}`;
+  } else if (res.segmentos.length === 1) {
+    const seg = res.segmentos[0];
     if (seg.estado === 'cerrado') {
       const paq = cantTotal / 50;
       info.textContent = `✓ Detectado automáticamente: Cerrado — ${devFormatearEntero(cantTotal)} obleas (${paq} ${paq === 1 ? 'paquete x50' : 'paquetes x50'})`;
     } else {
-      info.textContent = `✓ Detectado automáticamente: Abierto — ${devFormatearEntero(cantTotal)} obleas libres`;
+      info.textContent = `✓ Detectado automáticamente: Abierto — sobran ${devFormatearEntero(cantTotal)} (del ${devFormatearEntero(res.desde)} al ${devFormatearEntero(res.hasta)})`;
     }
   } else {
-    const sAb = analisis.segmentos[0];
-    const sCe = analisis.segmentos[1];
+    const sAb = res.segmentos[0];
+    const sCe = res.segmentos[1];
     const cAb = sAb.hasta - sAb.desde + 1;
     const pCe = (sCe.hasta - sCe.desde + 1) / 50;
     info.textContent = `✓ Se dividirá automáticamente en: Abierto (${devFormatearEntero(sAb.desde)}-${devFormatearEntero(sAb.hasta)}, ${cAb} libres) + Cerrado (${devFormatearEntero(sCe.desde)}-${devFormatearEntero(sCe.hasta)}, ${pCe} paq. x50) = ${devFormatearEntero(cantTotal)} obleas`;
@@ -443,29 +512,31 @@ function devGuardarItem(e) {
   const categoria = document.getElementById('devCategoria').value;
   const serie = document.getElementById('devSerie').value.trim().toUpperCase();
   const convenioProv = categoria === 'UP' && document.getElementById('devConvenio').value === 'provincial';
-  const desde = parseInt(document.getElementById('devDesde').value, 10);
-  const hasta = parseInt(document.getElementById('devHasta').value, 10);
+  const desdeRaw = document.getElementById('devDesde').value;
+  const hastaRaw = document.getElementById('devHasta').value;
+  const sobranEl = document.getElementById('devSobran');
+  const sobranRaw = sobranEl ? sobranEl.value : '';
 
   if (!taller || !categoria || !serie) {
     alert('Completá Taller, Categoría y Serie.');
     return;
   }
-  const analisis = devAnalizarRango(desde, hasta);
-  if (!analisis.ok) {
-    alert(analisis.error);
+  const res = devResolverRangoManual(desdeRaw, hastaRaw, sobranRaw);
+  if (!res.ok) {
+    alert(res.error || 'Completá "Desde" y "Hasta" (o "Hasta" y "¿Cuántas sobran?").');
     return;
   }
 
-  const solapa = devBuscarSolapamiento(taller, categoria, serie, convenioProv, desde, hasta, devEditandoId);
+  const solapa = devBuscarSolapamiento(taller, categoria, serie, convenioProv, res.desde, res.hasta, devEditandoId);
   if (solapa) {
-    alert(`Este rango (${devFormatearEntero(desde)} - ${devFormatearEntero(hasta)}) se superpone con un paquete ya cargado (${devFormatearEntero(solapa.desde)} - ${devFormatearEntero(solapa.hasta)}) del mismo taller y serie. Revisalo para no duplicar obleas.`);
+    alert(`Este rango (${devFormatearEntero(res.desde)} - ${devFormatearEntero(res.hasta)}) se superpone con un paquete ya cargado (${devFormatearEntero(solapa.desde)} - ${devFormatearEntero(solapa.hasta)}) del mismo taller y serie. Revisalo para no duplicar obleas.`);
     return;
   }
 
   if (devEditandoId) {
     const idx = devState.items.findIndex(x => x.id === devEditandoId);
     if (idx !== -1) {
-      const reemplazos = analisis.segmentos.map((seg, i) => ({
+      const reemplazos = res.segmentos.map((seg, i) => ({
         id: i === 0 ? devEditandoId : devGenerarId(),
         taller,
         categoria,
@@ -479,7 +550,7 @@ function devGuardarItem(e) {
     }
     devCancelarEdicion(false);
   } else {
-    analisis.segmentos.forEach(seg => {
+    res.segmentos.forEach(seg => {
       devState.items.push({
         id: devGenerarId(),
         taller,
@@ -493,6 +564,7 @@ function devGuardarItem(e) {
     });
     document.getElementById('devDesde').value = '';
     document.getElementById('devHasta').value = '';
+    if (sobranEl) sobranEl.value = '';
     devActualizarPreviewCantidad();
   }
 
@@ -509,8 +581,18 @@ function devEditarItem(id) {
   document.getElementById('devCategoria').value = it.categoria;
   document.getElementById('devSerie').value = it.serie;
   document.getElementById('devConvenio').value = it.convenioProv ? 'provincial' : 'nacional';
-  document.getElementById('devDesde').value = it.desde;
-  document.getElementById('devHasta').value = it.hasta;
+  const sobranEl = document.getElementById('devSobran');
+  if (it.estado === 'abierto') {
+    const hasta = Number(it.hasta);
+    const cant = hasta - Number(it.desde) + 1;
+    document.getElementById('devDesde').value = hasta - 49;
+    document.getElementById('devHasta').value = hasta;
+    if (sobranEl) sobranEl.value = cant;
+  } else {
+    document.getElementById('devDesde').value = it.desde;
+    document.getElementById('devHasta').value = it.hasta;
+    if (sobranEl) sobranEl.value = '';
+  }
 
   document.getElementById('devBtnGuardar').textContent = 'Guardar cambios';
   document.getElementById('devBtnCancelar').style.display = '';
@@ -525,6 +607,8 @@ function devCancelarEdicion(reRender = true) {
   document.getElementById('devBtnCancelar').style.display = 'none';
   document.getElementById('devDesde').value = '';
   document.getElementById('devHasta').value = '';
+  const sobranEl = document.getElementById('devSobran');
+  if (sobranEl) sobranEl.value = '';
   devActualizarPreviewCantidad();
   if (reRender) devRender();
 }
