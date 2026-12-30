@@ -824,7 +824,8 @@ table.dev-table input[type="checkbox"] {
 
 /* ==================== VISTA DE IMPRESIÓN / PDF ==================== */
 #print-area,
-#print-movilidad-area {
+#print-movilidad-area,
+#print-canjes-area {
   display: none;
 }
 
@@ -989,6 +990,110 @@ table.anexo3-table td.total-val-box {
 
   body.printing-movilidad #print-movilidad-area {
     display: block !important;
+  }
+
+  body.printing-canjes #print-area,
+  body.printing-canjes #print-movilidad-area {
+    display: none !important;
+  }
+
+  body.printing-canjes #print-canjes-area {
+    display: block !important;
+  }
+
+  .canjes-print-page {
+    width: 210mm;
+    padding: 12mm 14mm;
+    box-sizing: border-box;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #000;
+  }
+
+  .canjes-print-header {
+    text-align: center;
+    margin-bottom: 10px;
+    border-bottom: 1.5px solid #000;
+    padding-bottom: 6px;
+  }
+
+  .canjes-print-header h2 {
+    margin: 0 0 4px;
+    font-size: 12pt;
+  }
+
+  .canjes-print-meta {
+    font-size: 9pt;
+    color: #222;
+  }
+
+  .canjes-print-sec-title {
+    margin: 14px 0 6px;
+    font-size: 10pt;
+    font-weight: bold;
+    text-transform: uppercase;
+  }
+
+  table.canjes-print-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.8pt;
+    margin-bottom: 8px;
+  }
+
+  table.canjes-print-table th,
+  table.canjes-print-table td {
+    border: 1px solid #000;
+    padding: 4px 6px;
+    vertical-align: middle;
+  }
+
+  table.canjes-print-table th {
+    background: #e5e7eb;
+    text-align: left;
+    font-weight: bold;
+  }
+
+  table.canjes-print-table td.num,
+  table.canjes-print-table th.num {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  table.canjes-print-table td.chk,
+  table.canjes-print-table th.chk {
+    width: 24px;
+    text-align: center;
+    font-size: 11pt;
+  }
+
+  table.canjes-print-table tr.tot td {
+    background: #e5e7eb;
+    font-weight: bold;
+  }
+
+  .canjes-print-resumen {
+    margin-top: 12px;
+    padding: 8px 10px;
+    border: 1.5px solid #000;
+    font-size: 9.5pt;
+    display: flex;
+    justify-content: space-between;
+    font-weight: bold;
+  }
+
+  .canjes-print-firmas {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 22mm;
+    padding: 0 14mm;
+    font-size: 9.5pt;
+    text-align: center;
+  }
+
+  .canjes-print-firma-col {
+    width: 65mm;
+    border-top: 1px solid #000;
+    padding-top: 4px;
   }
 
   .print-page {
