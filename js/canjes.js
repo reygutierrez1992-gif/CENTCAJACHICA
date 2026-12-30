@@ -19,6 +19,7 @@ const DEV_DEFAULT = {
   habilitarEdicionConfig: false,
   talleresCustom: [],
   talleresOcultos: [],
+  talleresFinalizados: [],
   items: []
 };
 
@@ -41,6 +42,7 @@ function devCargar() {
       if (!Array.isArray(parsed.items)) parsed.items = [];
       if (!Array.isArray(parsed.talleresCustom)) parsed.talleresCustom = [];
       if (!Array.isArray(parsed.talleresOcultos)) parsed.talleresOcultos = [];
+      if (!Array.isArray(parsed.talleresFinalizados)) parsed.talleresFinalizados = [];
       return parsed;
     }
   } catch (e) {}
@@ -143,6 +145,19 @@ function devCambiarFiltroTaller() {
   const sel = document.getElementById('devFiltroTaller');
   devFiltroTallerActual = sel ? sel.value : 'TODOS';
   devUltimoIndiceClick = null;
+  devRender();
+}
+
+function devToggleTallerFinalizado(codigo, finalizado) {
+  if (!Array.isArray(devState.talleresFinalizados)) devState.talleresFinalizados = [];
+  if (finalizado) {
+    if (!devState.talleresFinalizados.includes(codigo)) {
+      devState.talleresFinalizados.push(codigo);
+    }
+  } else {
+    devState.talleresFinalizados = devState.talleresFinalizados.filter(c => c !== codigo);
+  }
+  devGuardar();
   devRender();
 }
 
@@ -326,6 +341,7 @@ function devImportarRespaldoJson(event) {
       devState = Object.assign(JSON.parse(JSON.stringify(DEV_DEFAULT)), data);
       if (!Array.isArray(devState.talleresCustom)) devState.talleresCustom = [];
       if (!Array.isArray(devState.talleresOcultos)) devState.talleresOcultos = [];
+      if (!Array.isArray(devState.talleresFinalizados)) devState.talleresFinalizados = [];
       devState.items = devState.items.map(it => Object.assign({ id: devGenerarId() }, it));
 
       devSeleccionados.clear();
@@ -688,9 +704,10 @@ function devEliminarSeleccionados() {
 }
 
 function devBorrarTodo() {
-  if (devState.items.length === 0) return;
+  if (devState.items.length === 0 && (!devState.talleresFinalizados || devState.talleresFinalizados.length === 0)) return;
   if (!confirm('¿Querés borrar todos los paquetes cargados en Canje Fin de Año?')) return;
   devState.items = [];
+  devState.talleresFinalizados = [];
   devSeleccionados.clear();
   devUltimoIndiceClick = null;
   devCancelarEdicion(false);
@@ -968,25 +985,34 @@ function devRender() {
   if (elTotMerc) elTotMerc.textContent = devFormatearEntero(res.totMercosur);
   if (elTotUpVtjl) elTotUpVtjl.textContent = `${devFormatearEntero(res.totUP)} / ${devFormatearEntero(res.totVTJL)}`;
 
-  // 1b. Semáforo de avance por taller
+  // 1b. Semáforo de avance por taller (editable con checkbox de Finalizado)
   const statusEl = document.getElementById('devEstadoTalleres');
   if (statusEl) {
     const talleres = devObtenerTalleres();
-    let cargadosCount = 0;
+    const finalizadosSet = new Set(devState.talleresFinalizados || []);
+    let finalizadosCount = 0;
+
     const pillsHtml = talleres.map(t => {
       const itemsT = devState.items.filter(x => x.taller === t.codigo);
       const obleasT = itemsT.reduce((acc, x) => acc + (Number(x.hasta) - Number(x.desde) + 1), 0);
-      const tiene = itemsT.length > 0;
-      if (tiene) cargadosCount++;
-      const estadoCls = tiene ? 'cargado' : 'pendiente';
+      const esFinalizado = finalizadosSet.has(t.codigo);
+      const tieneCarga = itemsT.length > 0;
+      if (esFinalizado) finalizadosCount++;
+
+      const estadoCls = esFinalizado ? 'finalizado' : (tieneCarga ? 'en-carga' : 'pendiente');
       const activoCls = devFiltroTallerActual === t.codigo ? ' activo' : '';
-      const icono = tiene ? '✓' : '○';
-      const detalle = tiene ? `${devFormatearEntero(obleasT)} obl.` : 'Pendiente';
-      return `<button type="button" class="dev-taller-pill ${estadoCls}${activoCls}" onclick="devClickChipTaller('${escapeAttr(t.codigo)}')" title="${escapeAttr(t.nombre)} — Clic para seleccionar/filtrar">${icono} ${escapeHtml(t.codigo)} · ${detalle}</button>`;
+      const detalle = esFinalizado
+        ? (tieneCarga ? `${devFormatearEntero(obleasT)} obl.` : 'Sin devoluciones')
+        : (tieneCarga ? `En carga (${devFormatearEntero(obleasT)} obl.)` : 'Pendiente');
+
+      return `<div class="dev-taller-pill ${estadoCls}${activoCls}" onclick="devClickChipTaller('${escapeAttr(t.codigo)}')" title="${escapeAttr(t.nombre)} — Tildá la casilla para marcar como finalizado; clic en el texto para seleccionar/filtrar">
+        <input type="checkbox" ${esFinalizado ? 'checked' : ''} onclick="event.stopPropagation()" onchange="devToggleTallerFinalizado('${escapeAttr(t.codigo)}', this.checked)" title="Marcar ${escapeAttr(t.codigo)} como finalizado" />
+        <span>${escapeHtml(t.codigo)} · ${detalle}</span>
+      </div>`;
     }).join('');
 
     statusEl.innerHTML = `
-      <div class="dev-talleres-status-hdr">Avance por taller (${cargadosCount} de ${talleres.length} cargados — clic en un taller para seleccionarlo y filtrar):</div>
+      <div class="dev-talleres-status-hdr">Avance por taller (${finalizadosCount} de ${talleres.length} finalizados — tildá la casilla al terminar cada taller; clic en el código para filtrar):</div>
       <div class="dev-talleres-chips">${pillsHtml}</div>`;
   }
 
