@@ -990,6 +990,9 @@ function devRender() {
               const badge = it.estado === 'cerrado'
                 ? '<span class="dev-badge-cerrado">Cerrado</span>'
                 : '<span class="dev-badge-abierto">Abierto</span>';
+              const obleasHtml = it.estado === 'abierto'
+                ? `${devFormatearEntero(cant)} <span class="dev-rango-sobrante">(del ${devFormatearEntero(it.desde)} al ${devFormatearEntero(it.hasta)})</span>`
+                : devFormatearEntero(cant);
               const seleccionado = devSeleccionados.has(it.id);
               const clases = [];
               if (it.id === devEditandoId) clases.push('dev-row-editing');
@@ -1004,7 +1007,7 @@ function devRender() {
                 <td>${badge}</td>
                 <td class="num">${devFormatearEntero(it.desde)}</td>
                 <td class="num">${devFormatearEntero(it.hasta)}</td>
-                <td class="num">${devFormatearEntero(cant)}</td>
+                <td class="num">${obleasHtml}</td>
                 <td class="center">
                   <button type="button" class="dev-btn-icon dev-btn-edit" onclick="devEditarItem('${escapeAttr(it.id)}')" title="Editar">✎</button>
                   <button type="button" class="dev-btn-icon dev-btn-del" onclick="devEliminarItem('${escapeAttr(it.id)}')" title="Eliminar">✕</button>
