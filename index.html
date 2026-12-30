@@ -307,6 +307,8 @@
             <div class="value" id="devStatUpVtjl">0 / 0</div>
           </div>
         </div>
+
+        <div id="devEstadoTalleres" class="dev-talleres-status"></div>
       </div>
 
       <div class="card">
@@ -368,6 +370,7 @@
             <button type="submit" id="devBtnGuardar" class="btn-primary">Agregar paquete</button>
             <button type="button" id="devBtnCancelar" class="btn-secondary" style="display:none;" onclick="devCancelarEdicion()">Cancelar edición</button>
             <button type="button" class="btn-success" onclick="devExportarExcel()">Exportar Anexo Excel (.xlsx)</button>
+            <button type="button" class="btn-secondary" onclick="devImprimirChecklist()">🖨️ Imprimir checklist</button>
             <button type="button" class="btn-danger" onclick="devBorrarTodo()">Borrar todo</button>
           </div>
         </form>
@@ -631,6 +634,9 @@
       </div>
     </div>
   </div>
+
+  <!-- ==================== CHECKLIST RECEPCIÓN FÍSICA CANJES (IMPRESIÓN) ==================== -->
+  <div id="print-canjes-area"></div>
 
   <script src="js/utils.js"></script>
   <script src="js/cajaChica.js"></script>

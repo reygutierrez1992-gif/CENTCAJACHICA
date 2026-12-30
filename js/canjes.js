@@ -146,6 +146,24 @@ function devCambiarFiltroTaller() {
   devRender();
 }
 
+function devClickChipTaller(codigo) {
+  const selManual = document.getElementById('devTaller');
+  const selPegar = document.getElementById('devPegarTaller');
+  const selFiltro = document.getElementById('devFiltroTaller');
+
+  if (devFiltroTallerActual === codigo) {
+    devFiltroTallerActual = 'TODOS';
+  } else {
+    devFiltroTallerActual = codigo;
+    if (selManual) selManual.value = codigo;
+    if (selPegar) selPegar.value = codigo;
+  }
+  if (selFiltro) selFiltro.value = devFiltroTallerActual;
+  devUltimoIndiceClick = null;
+  devActualizarPreviewCantidad();
+  devRender();
+}
+
 function devAgregarTaller() {
   const inpCod = document.getElementById('devNuevoCodigo');
   const inpNom = document.getElementById('devNuevoNombre');
@@ -950,6 +968,28 @@ function devRender() {
   if (elTotMerc) elTotMerc.textContent = devFormatearEntero(res.totMercosur);
   if (elTotUpVtjl) elTotUpVtjl.textContent = `${devFormatearEntero(res.totUP)} / ${devFormatearEntero(res.totVTJL)}`;
 
+  // 1b. Semáforo de avance por taller
+  const statusEl = document.getElementById('devEstadoTalleres');
+  if (statusEl) {
+    const talleres = devObtenerTalleres();
+    let cargadosCount = 0;
+    const pillsHtml = talleres.map(t => {
+      const itemsT = devState.items.filter(x => x.taller === t.codigo);
+      const obleasT = itemsT.reduce((acc, x) => acc + (Number(x.hasta) - Number(x.desde) + 1), 0);
+      const tiene = itemsT.length > 0;
+      if (tiene) cargadosCount++;
+      const estadoCls = tiene ? 'cargado' : 'pendiente';
+      const activoCls = devFiltroTallerActual === t.codigo ? ' activo' : '';
+      const icono = tiene ? '✓' : '○';
+      const detalle = tiene ? `${devFormatearEntero(obleasT)} obl.` : 'Pendiente';
+      return `<button type="button" class="dev-taller-pill ${estadoCls}${activoCls}" onclick="devClickChipTaller('${escapeAttr(t.codigo)}')" title="${escapeAttr(t.nombre)} — Clic para seleccionar/filtrar">${icono} ${escapeHtml(t.codigo)} · ${detalle}</button>`;
+    }).join('');
+
+    statusEl.innerHTML = `
+      <div class="dev-talleres-status-hdr">Avance por taller (${cargadosCount} de ${talleres.length} cargados — clic en un taller para seleccionarlo y filtrar):</div>
+      <div class="dev-talleres-chips">${pillsHtml}</div>`;
+  }
+
   // 2. Apartado de Paquetes Cerrados
   const cerradosWrap = document.getElementById('devCerradosWrap');
   if (cerradosWrap) {
@@ -1347,6 +1387,144 @@ async function devExportarExcel() {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+}
+
+function devImprimirChecklist() {
+  const filtro = devFiltroTallerActual && devFiltroTallerActual !== 'TODOS' ? devFiltroTallerActual : null;
+  const itemsBase = filtro
+    ? devState.items.filter(x => x.taller === filtro)
+    : devState.items;
+
+  if (itemsBase.length === 0) {
+    alert(filtro
+      ? 'No hay paquetes cargados para el taller filtrado.'
+      : 'No hay paquetes cargados para imprimir el checklist.');
+    return;
+  }
+
+  const codAud = devState.codAuditoria || '120';
+  const anio = devState.anio || String(new Date().getFullYear());
+  const fechaHoy = typeof formatearFechaAR === 'function' && typeof obtenerHoyISO === 'function'
+    ? formatearFechaAR(obtenerHoyISO())
+    : '';
+  const alcanceTexto = filtro ? `Taller: ${devNombreTaller(filtro)}` : 'Todos los talleres cargados';
+
+  const abiertos = itemsBase
+    .filter(x => x.estado === 'abierto')
+    .map(x => ({
+      taller: x.taller,
+      categoria: x.categoria,
+      serie: x.serie,
+      convenioProv: !!x.convenioProv,
+      desde: Number(x.desde),
+      hasta: Number(x.hasta),
+      paqueteInicio: Number(x.hasta) - 49,
+      cantidad: Number(x.hasta) - Number(x.desde) + 1
+    }))
+    .sort((a, b) => Number(a.taller) - Number(b.taller) || (DEV_CAT_ORDEN[a.categoria] || 9) - (DEV_CAT_ORDEN[b.categoria] || 9) || a.desde - b.desde);
+
+  const cerrados = devUnificarRangos(itemsBase.filter(x => x.estado === 'cerrado')).map(c => Object.assign({}, c, {
+    paquetes: c.cantidad / 50
+  }));
+
+  const totAbObleas = abiertos.reduce((acc, x) => acc + x.cantidad, 0);
+  const totCePaq = cerrados.reduce((acc, x) => acc + x.paquetes, 0);
+  const totCeObleas = cerrados.reduce((acc, x) => acc + x.cantidad, 0);
+  const totGeneral = totAbObleas + totCeObleas;
+
+  const htmlAbiertos = abiertos.length === 0
+    ? '<p style="font-size:9pt; color:#444;">Sin paquetes abiertos.</p>'
+    : `<table class="canjes-print-table">
+        <thead>
+          <tr>
+            <th class="chk">✓</th>
+            <th>cód.Audit/TRT</th>
+            <th>Categoría / Serie</th>
+            <th class="num">Paquete original (x50)</th>
+            <th class="num">Sobrantes a contar</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${abiertos.map(a => `
+            <tr>
+              <td class="chk">☐</td>
+              <td><strong>${escapeHtml(codAud + '/' + a.taller)}</strong></td>
+              <td>${escapeHtml(devEtiquetaCategoria(a.categoria, a.serie, a.convenioProv))}</td>
+              <td class="num">${devFormatearEntero(a.paqueteInicio)} – ${devFormatearEntero(a.hasta)}</td>
+              <td class="num"><strong>${devFormatearEntero(a.cantidad)}</strong> (del ${devFormatearEntero(a.desde)} al ${devFormatearEntero(a.hasta)})</td>
+            </tr>`).join('')}
+          <tr class="tot">
+            <td colspan="4">TOTAL PAQUETES ABIERTOS (${abiertos.length})</td>
+            <td class="num">${devFormatearEntero(totAbObleas)} obleas</td>
+          </tr>
+        </tbody>
+      </table>`;
+
+  const htmlCerrados = cerrados.length === 0
+    ? '<p style="font-size:9pt; color:#444;">Sin paquetes cerrados.</p>'
+    : `<table class="canjes-print-table">
+        <thead>
+          <tr>
+            <th class="chk">✓</th>
+            <th>cód.Audit/TRT</th>
+            <th>Categoría / Serie</th>
+            <th class="num">Desde</th>
+            <th class="num">Hasta</th>
+            <th class="num">Paq. (x50)</th>
+            <th class="num">Obleas</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${cerrados.map(c => `
+            <tr>
+              <td class="chk">☐</td>
+              <td><strong>${escapeHtml(codAud + '/' + c.taller)}</strong></td>
+              <td>${escapeHtml(devEtiquetaCategoria(c.categoria, c.serie, c.convenioProv))}</td>
+              <td class="num">${devFormatearEntero(c.desde)}</td>
+              <td class="num">${devFormatearEntero(c.hasta)}</td>
+              <td class="num"><strong>${Number.isInteger(c.paquetes) ? c.paquetes : c.paquetes.toFixed(2)}</strong></td>
+              <td class="num">${devFormatearEntero(c.cantidad)}</td>
+            </tr>`).join('')}
+          <tr class="tot">
+            <td colspan="5">TOTAL PAQUETES CERRADOS</td>
+            <td class="num">${Number.isInteger(totCePaq) ? totCePaq : totCePaq.toFixed(2)}</td>
+            <td class="num">${devFormatearEntero(totCeObleas)}</td>
+          </tr>
+        </tbody>
+      </table>`;
+
+  const area = document.getElementById('print-canjes-area');
+  area.innerHTML = `
+    <div class="canjes-print-page">
+      <div class="canjes-print-header">
+        <h2>CONTROL DE RECEPCIÓN FÍSICA DE OBLEAS — AUDITORÍA ${escapeHtml(codAud)} (AÑO ${escapeHtml(anio)})</h2>
+        <div class="canjes-print-meta">${escapeHtml(alcanceTexto)}${fechaHoy ? ' · Fecha: ' + escapeHtml(fechaHoy) : ''}</div>
+      </div>
+
+      <div class="canjes-print-sec-title">1. Paquetes Abiertos (Sobrantes a contar)</div>
+      ${htmlAbiertos}
+
+      <div class="canjes-print-sec-title">2. Paquetes Cerrados (x50)</div>
+      ${htmlCerrados}
+
+      <div class="canjes-print-resumen">
+        <span>Abiertos: ${abiertos.length} paq. (${devFormatearEntero(totAbObleas)} obl.)</span>
+        <span>Cerrados: ${Number.isInteger(totCePaq) ? totCePaq : totCePaq.toFixed(2)} paq. (${devFormatearEntero(totCeObleas)} obl.)</span>
+        <span>TOTAL A RECIBIR: ${devFormatearEntero(totGeneral)} obleas</span>
+      </div>
+
+      <div class="canjes-print-firmas">
+        <div class="canjes-print-firma-col">Entregó (Taller)</div>
+        <div class="canjes-print-firma-col">Recibió (Auditoría ${escapeHtml(codAud)})</div>
+      </div>
+    </div>`;
+
+  const tituloAnterior = document.title;
+  document.title = `Checklist_Recepcion_Canje_${anio}${filtro ? '_' + filtro : ''}`;
+  document.body.classList.add('printing-canjes');
+  window.print();
+  document.body.classList.remove('printing-canjes');
+  document.title = tituloAnterior;
 }
 
 devPoblarSelectsTalleres();
