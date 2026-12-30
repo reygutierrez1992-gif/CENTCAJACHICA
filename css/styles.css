@@ -740,6 +740,12 @@ table.dev-table input[type="checkbox"] {
   color: #1e40af;
 }
 
+.dev-rango-sobrante {
+  font-size: 0.8rem;
+  color: #1e40af;
+  font-weight: 500;
+}
+
 .dev-btn-icon {
   background: transparent;
   padding: 3px 7px;
