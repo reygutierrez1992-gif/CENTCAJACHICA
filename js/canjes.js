@@ -783,6 +783,30 @@ function devCalcularResumenes() {
   const cerradosItems = devState.items.filter(x => x.estado === 'cerrado');
   const cerradosUnificados = devUnificarRangos(cerradosItems);
 
+  const abiertosItems = devState.items
+    .filter(x => x.estado === 'abierto')
+    .map(x => {
+      const desde = Number(x.desde);
+      const hasta = Number(x.hasta);
+      return Object.assign({}, x, {
+        desde,
+        hasta,
+        paqueteInicio: hasta - 49,
+        cantidad: hasta - desde + 1
+      });
+    })
+    .sort((a, b) => {
+      const ordTaller = Number(a.taller) - Number(b.taller);
+      if (ordTaller !== 0) return ordTaller;
+      const ordCat = (DEV_CAT_ORDEN[a.categoria] || 9) - (DEV_CAT_ORDEN[b.categoria] || 9);
+      if (ordCat !== 0) return ordCat;
+      if (a.serie !== b.serie) return a.serie.localeCompare(b.serie);
+      return a.desde - b.desde;
+    });
+
+  const totalPaquetesAbiertos = abiertosItems.length;
+  const totalObleasAbiertas = abiertosItems.reduce((acc, x) => acc + x.cantidad, 0);
+
   let totalPaquetesCerrados = 0;
   let totalObleasCerradas = 0;
   cerradosUnificados.forEach(c => {
@@ -811,7 +835,10 @@ function devCalcularResumenes() {
     totGeneral,
     cerradosUnificados,
     totalPaquetesCerrados,
-    totalObleasCerradas
+    totalObleasCerradas,
+    abiertosItems,
+    totalPaquetesAbiertos,
+    totalObleasAbiertas
   };
 }
 
@@ -823,6 +850,7 @@ function devRender() {
   // 1. Resumen numérico superior
   const elTotObleas = document.getElementById('devStatTotalObleas');
   const elTotCerrados = document.getElementById('devStatCerrados');
+  const elTotAbiertos = document.getElementById('devStatAbiertos');
   const elTotMerc = document.getElementById('devStatMercosur');
   const elTotUpVtjl = document.getElementById('devStatUpVtjl');
   if (elTotObleas) elTotObleas.textContent = devFormatearEntero(res.totGeneral);
@@ -831,6 +859,9 @@ function devRender() {
       ? res.totalPaquetesCerrados
       : res.totalPaquetesCerrados.toFixed(1);
     elTotCerrados.textContent = `${paqStr} paq. (${devFormatearEntero(res.totalObleasCerradas)})`;
+  }
+  if (elTotAbiertos) {
+    elTotAbiertos.textContent = `${res.totalPaquetesAbiertos} paq. (${devFormatearEntero(res.totalObleasAbiertas)})`;
   }
   if (elTotMerc) elTotMerc.textContent = devFormatearEntero(res.totMercosur);
   if (elTotUpVtjl) elTotUpVtjl.textContent = `${devFormatearEntero(res.totUP)} / ${devFormatearEntero(res.totVTJL)}`;
@@ -875,6 +906,41 @@ function devRender() {
               <td colspan="4"><strong>TOTAL PAQUETES CERRADOS</strong></td>
               <td class="num"><strong>${paqTotStr}</strong></td>
               <td class="num"><strong>${devFormatearEntero(res.totalObleasCerradas)}</strong></td>
+            </tr>
+          </tbody>
+        </table>`;
+    }
+  }
+
+  // 2b. Apartado de Paquetes Abiertos (Sobrantes a contar)
+  const abiertosWrap = document.getElementById('devAbiertosWrap');
+  if (abiertosWrap) {
+    if (res.abiertosItems.length === 0) {
+      abiertosWrap.innerHTML = '<div style="text-align:center; color:#6b7280; padding:12px;">No hay paquetes abiertos cargados todavía.</div>';
+    } else {
+      const filasAb = res.abiertosItems.map(a => `
+        <tr>
+          <td><strong>${escapeHtml(codAud + '/' + a.taller)}</strong></td>
+          <td>${escapeHtml(devEtiquetaCategoria(a.categoria, a.serie, a.convenioProv))}</td>
+          <td class="num">${devFormatearEntero(a.paqueteInicio)} – ${devFormatearEntero(a.hasta)}</td>
+          <td class="num"><strong>${devFormatearEntero(a.cantidad)}</strong> <span class="dev-rango-sobrante">(del ${devFormatearEntero(a.desde)} al ${devFormatearEntero(a.hasta)})</span></td>
+        </tr>`).join('');
+
+      abiertosWrap.innerHTML = `
+        <table class="dev-table">
+          <thead>
+            <tr>
+              <th>cód.Audit/TRT</th>
+              <th>Categoría / Serie</th>
+              <th class="num">Paquete original (x50)</th>
+              <th class="num">Sobrantes</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filasAb}
+            <tr class="dev-row-subtotal">
+              <td colspan="3"><strong>TOTAL PAQUETES ABIERTOS (${res.totalPaquetesAbiertos} ${res.totalPaquetesAbiertos === 1 ? 'paquete' : 'paquetes'})</strong></td>
+              <td class="num"><strong>${devFormatearEntero(res.totalObleasAbiertas)} obleas</strong></td>
             </tr>
           </tbody>
         </table>`;
@@ -1184,75 +1250,6 @@ async function devExportarExcel() {
     rGrand.getCell(c).border = bordeMedio;
   }
   rGrand.getCell(6).fill = fillGrisOscuro;
-
-  // ==================== HOJA 2: PAQUETES CERRADOS ====================
-  const wsCerr = wb.addWorksheet('Paquetes Cerrados');
-  wsCerr.columns = [
-    { width: 16 }, // A: cód.Audit/TRT
-    { width: 24 }, // B: cat.
-    { width: 14 }, // C: desde
-    { width: 14 }, // D: hasta
-    { width: 16 }, // E: paquetes (x50)
-    { width: 14 }  // F: obleas
-  ];
-
-  wsCerr.mergeCells('A1:F1');
-  const tc1 = wsCerr.getCell('A1');
-  tc1.value = `CONTROL DE PAQUETES CERRADOS (x50) - AUDITORÍA ${codAud} - AÑO ${anio}`;
-  tc1.font = { name: 'Arial', size: 11, bold: true };
-  tc1.alignment = { horizontal: 'center', vertical: 'middle' };
-  wsCerr.getRow(1).height = 24;
-
-  const hCerr = ['cód.Audit/TRT', 'cat.', 'desde', 'hasta', 'paquetes (x50)', 'obleas'];
-  const rHCerr = wsCerr.getRow(2);
-  hCerr.forEach((h, i) => {
-    const cell = rHCerr.getCell(i + 1);
-    cell.value = h;
-    cell.font = { name: 'Arial', size: 10, bold: true };
-    cell.fill = fillGris;
-    cell.border = bordeFino;
-    cell.alignment = { horizontal: 'center', vertical: 'middle' };
-  });
-
-  let rc = 3;
-  res.cerradosUnificados.forEach(c => {
-    const row = wsCerr.getRow(rc);
-    row.getCell(1).value = `${codAud}/${c.taller}`;
-    row.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
-    row.getCell(2).value = devEtiquetaCategoria(c.categoria, c.serie, c.convenioProv);
-    row.getCell(3).value = c.desde;
-    row.getCell(3).numFmt = '#,##0';
-    row.getCell(4).value = c.hasta;
-    row.getCell(4).numFmt = '#,##0';
-    row.getCell(5).value = { formula: `(D${rc}-C${rc}+1)/50`, result: c.paquetes };
-    row.getCell(5).numFmt = '0.##';
-    row.getCell(6).value = { formula: `D${rc}-C${rc}+1`, result: c.cantidad };
-    row.getCell(6).numFmt = '#,##0';
-
-    for (let col = 1; col <= 6; col++) {
-      row.getCell(col).font = { name: 'Arial', size: 10 };
-      row.getCell(col).border = bordeFino;
-    }
-    rc++;
-  });
-
-  const rTotCerr = wsCerr.getRow(rc);
-  wsCerr.mergeCells(`A${rc}:D${rc}`);
-  rTotCerr.getCell(1).value = 'TOTAL PAQUETES CERRADOS';
-  rTotCerr.getCell(1).font = { name: 'Arial', size: 10, bold: true };
-  rTotCerr.getCell(5).value = res.cerradosUnificados.length > 0
-    ? { formula: `SUM(E3:E${rc - 1})`, result: res.totalPaquetesCerrados }
-    : 0;
-  rTotCerr.getCell(5).numFmt = '0.##';
-  rTotCerr.getCell(6).value = res.cerradosUnificados.length > 0
-    ? { formula: `SUM(F3:F${rc - 1})`, result: res.totalObleasCerradas }
-    : 0;
-  rTotCerr.getCell(6).numFmt = '#,##0';
-  for (let col = 1; col <= 6; col++) {
-    rTotCerr.getCell(col).font = { name: 'Arial', size: 10, bold: true };
-    rTotCerr.getCell(col).fill = fillGris;
-    rTotCerr.getCell(col).border = bordeMedio;
-  }
 
   const buffer = await wb.xlsx.writeBuffer();
   const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });

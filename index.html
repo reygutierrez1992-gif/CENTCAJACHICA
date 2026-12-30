@@ -295,6 +295,10 @@
             <div class="value" id="devStatCerrados">0 paq. (0)</div>
           </div>
           <div class="stat-box">
+            <div class="label">Paquetes Abiertos</div>
+            <div class="value" id="devStatAbiertos">0 paq. (0)</div>
+          </div>
+          <div class="stat-box">
             <div class="label">Total Mercosur</div>
             <div class="value" id="devStatMercosur">0</div>
           </div>
@@ -385,13 +389,18 @@
       </div>
 
       <div class="card">
-        <h2>4. Vista Previa del Anexo (Rangos Contiguos Unificados)</h2>
+        <h2>4. Paquetes Abiertos (Sobrantes a contar)</h2>
+        <div class="table-wrap" id="devAbiertosWrap"></div>
+      </div>
+
+      <div class="card">
+        <h2>5. Vista Previa del Anexo (Rangos Contiguos Unificados)</h2>
         <div class="table-wrap" id="devAnexoWrap"></div>
       </div>
 
       <div class="card">
         <div class="card-header-row">
-          <h2>5. Detalle de Paquetes Cargados (Editar / Eliminar)</h2>
+          <h2>6. Detalle de Paquetes Cargados (Editar / Eliminar)</h2>
           <div class="card-header-actions">
             <select id="devFiltroTaller" class="dev-filtro-select" onchange="devCambiarFiltroTaller()" title="Filtrar por taller"></select>
             <button type="button" id="devBtnEliminarSeleccion" class="btn-danger btn-small" onclick="devEliminarSeleccionados()" disabled>Eliminar seleccionados (0)</button>
