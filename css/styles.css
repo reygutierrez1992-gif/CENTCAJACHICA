@@ -746,6 +746,59 @@ table.dev-table input[type="checkbox"] {
   font-weight: 500;
 }
 
+.dev-talleres-status {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed #e5e7eb;
+}
+
+.dev-talleres-status-hdr {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.dev-talleres-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dev-taller-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+
+.dev-taller-pill:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.dev-taller-pill.cargado {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #86efac;
+}
+
+.dev-taller-pill.pendiente {
+  background: #f3f4f6;
+  color: #4b5563;
+  border-color: #d1d5db;
+}
+
+.dev-taller-pill.activo {
+  box-shadow: 0 0 0 2px #1a56db;
+}
+
 .dev-btn-icon {
   background: transparent;
   padding: 3px 7px;
