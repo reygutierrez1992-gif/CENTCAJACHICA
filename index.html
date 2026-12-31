@@ -376,6 +376,38 @@
         </form>
 
         <div class="leyenda-toggle-wrap" style="margin-top:14px;">
+          <button type="button" id="btnToggleExclusiones" class="btn-leyenda-toggle" onclick="devAlternarPanelExclusiones()">⚙ Excluir rangos por categoría (opcional)</button>
+          <div id="devPanelExclusiones" class="leyenda-panel" style="display:none;">
+            <div style="font-size:0.8rem; color:#4b5563; margin-bottom:8px;">
+              Los rangos configurados acá se ignoran automáticamente al <strong>pegar del sistema</strong> y se bloquean en la <strong>carga manual</strong>. <strong>Desde</strong> y <strong>Hasta</strong> son independientes (solo <em>Desde</em> excluye todo desde ese número en adelante; solo <em>Hasta</em> excluye todo hasta ese número).
+            </div>
+            <div class="dev-excl-grid">
+              <div class="dev-excl-row">
+                <span class="dev-excl-cat">Mercosur</span>
+                <input type="text" id="devExclMercosurSerie" placeholder="Serie (opc.)" maxlength="8" oninput="devGuardarExclusiones()" />
+                <input type="number" id="devExclMercosurDesde" min="1" step="1" placeholder="Desde (opc.)" oninput="devGuardarExclusiones()" />
+                <input type="number" id="devExclMercosurHasta" min="1" step="1" placeholder="Hasta (opc.)" oninput="devGuardarExclusiones()" />
+              </div>
+              <div class="dev-excl-row">
+                <span class="dev-excl-cat">UP</span>
+                <input type="text" id="devExclUPSerie" placeholder="Serie (opc.)" maxlength="8" oninput="devGuardarExclusiones()" />
+                <input type="number" id="devExclUPDesde" min="1" step="1" placeholder="Desde (opc.)" oninput="devGuardarExclusiones()" />
+                <input type="number" id="devExclUPHasta" min="1" step="1" placeholder="Hasta (opc.)" oninput="devGuardarExclusiones()" />
+              </div>
+              <div class="dev-excl-row">
+                <span class="dev-excl-cat">VTJL</span>
+                <input type="text" id="devExclVTJLSerie" placeholder="Serie (opc.)" maxlength="8" oninput="devGuardarExclusiones()" />
+                <input type="number" id="devExclVTJLDesde" min="1" step="1" placeholder="Desde (opc.)" oninput="devGuardarExclusiones()" />
+                <input type="number" id="devExclVTJLHasta" min="1" step="1" placeholder="Hasta (opc.)" oninput="devGuardarExclusiones()" />
+              </div>
+            </div>
+            <div class="actions" style="margin-top:8px;">
+              <button type="button" class="btn-secondary btn-small" onclick="devLimpiarExclusiones()">Limpiar exclusiones</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="leyenda-toggle-wrap" style="margin-top:10px;">
           <button type="button" class="btn-leyenda-toggle" onclick="devAlternarPanelPegar()">📋 Importación rápida: pegar tabla copiada del sistema CENT</button>
           <div id="devPanelPegar" class="leyenda-panel" style="display:none;">
             <label for="devPegarTaller">Taller de la tabla a pegar</label>
