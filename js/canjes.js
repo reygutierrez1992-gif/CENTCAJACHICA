@@ -111,7 +111,7 @@ function devRenderChipsCustom() {
 function devPoblarSelectsTalleres(seleccionar) {
   const selManual = document.getElementById('devTaller');
   const selPegar = document.getElementById('devPegarTaller');
-  const selFiltro = document.getElementById('devFiltroTaller');
+  const filtros = document.querySelectorAll('[data-dev-filtro]');
   const valorManual = seleccionar || (selManual ? selManual.value : '');
   const valorPegar = seleccionar || (selPegar ? selPegar.value : '');
 
@@ -128,22 +128,33 @@ function devPoblarSelectsTalleres(seleccionar) {
     selPegar.innerHTML = opts;
     if (valorPegar && talleres.some(t => t.codigo === valorPegar)) selPegar.value = valorPegar;
   }
-  if (selFiltro) {
-    const prevFiltro = devFiltroTallerActual || 'TODOS';
-    selFiltro.innerHTML = '<option value="TODOS">Todos los talleres</option>' + opts;
-    if (prevFiltro !== 'TODOS' && talleres.some(t => t.codigo === prevFiltro)) {
-      selFiltro.value = prevFiltro;
-    } else {
-      devFiltroTallerActual = 'TODOS';
-      selFiltro.value = 'TODOS';
-    }
-  }
+
+  const prevFiltro = devFiltroTallerActual || 'TODOS';
+  const filtroValido = prevFiltro !== 'TODOS' && talleres.some(t => t.codigo === prevFiltro) ? prevFiltro : 'TODOS';
+  devFiltroTallerActual = filtroValido;
+
+  filtros.forEach(sel => {
+    sel.innerHTML = '<option value="TODOS">Todos los talleres</option>' + opts;
+    sel.value = filtroValido;
+  });
+
   devRenderChipsCustom();
 }
 
-function devCambiarFiltroTaller() {
-  const sel = document.getElementById('devFiltroTaller');
-  devFiltroTallerActual = sel ? sel.value : 'TODOS';
+function devSincronizarSelectsFiltro() {
+  document.querySelectorAll('[data-dev-filtro]').forEach(sel => {
+    sel.value = devFiltroTallerActual || 'TODOS';
+  });
+}
+
+function devCambiarFiltroTaller(valor) {
+  if (typeof valor === 'string') {
+    devFiltroTallerActual = valor;
+  } else {
+    const sel = document.getElementById('devFiltroTaller');
+    devFiltroTallerActual = sel ? sel.value : 'TODOS';
+  }
+  devSincronizarSelectsFiltro();
   devUltimoIndiceClick = null;
   devRender();
 }
@@ -164,7 +175,6 @@ function devToggleTallerFinalizado(codigo, finalizado) {
 function devClickChipTaller(codigo) {
   const selManual = document.getElementById('devTaller');
   const selPegar = document.getElementById('devPegarTaller');
-  const selFiltro = document.getElementById('devFiltroTaller');
 
   if (devFiltroTallerActual === codigo) {
     devFiltroTallerActual = 'TODOS';
@@ -173,7 +183,7 @@ function devClickChipTaller(codigo) {
     if (selManual) selManual.value = codigo;
     if (selPegar) selPegar.value = codigo;
   }
-  if (selFiltro) selFiltro.value = devFiltroTallerActual;
+  devSincronizarSelectsFiltro();
   devUltimoIndiceClick = null;
   devActualizarPreviewCantidad();
   devRender();
@@ -897,12 +907,13 @@ function devUnificarRangos(lista) {
   return unificados;
 }
 
-function devCalcularResumenes() {
-  const unificados = devUnificarRangos(devState.items);
-  const cerradosItems = devState.items.filter(x => x.estado === 'cerrado');
+function devCalcularResumenes(itemsFuente) {
+  const lista = Array.isArray(itemsFuente) ? itemsFuente : devState.items;
+  const unificados = devUnificarRangos(lista);
+  const cerradosItems = lista.filter(x => x.estado === 'cerrado');
   const cerradosUnificados = devUnificarRangos(cerradosItems);
 
-  const abiertosItems = devState.items
+  const abiertosItems = lista
     .filter(x => x.estado === 'abierto')
     .map(x => {
       const desde = Number(x.desde);
@@ -963,8 +974,14 @@ function devCalcularResumenes() {
 
 function devRender() {
   const res = devCalcularResumenes();
+  const hayFiltro = devFiltroTallerActual && devFiltroTallerActual !== 'TODOS';
+  const itemsFiltrados = hayFiltro
+    ? devState.items.filter(x => x.taller === devFiltroTallerActual)
+    : devState.items;
+  const resVista = hayFiltro ? devCalcularResumenes(itemsFiltrados) : res;
   const codAud = devState.codAuditoria || '120';
   const anio = devState.anio || String(new Date().getFullYear());
+  devSincronizarSelectsFiltro();
 
   // 1. Resumen numérico superior
   const elTotObleas = document.getElementById('devStatTotalObleas');
@@ -1016,13 +1033,13 @@ function devRender() {
       <div class="dev-talleres-chips">${pillsHtml}</div>`;
   }
 
-  // 2. Apartado de Paquetes Cerrados
+  // 2. Apartado de Paquetes Cerrados (respeta filtro por taller)
   const cerradosWrap = document.getElementById('devCerradosWrap');
   if (cerradosWrap) {
-    if (res.cerradosUnificados.length === 0) {
-      cerradosWrap.innerHTML = '<div style="text-align:center; color:#6b7280; padding:12px;">No hay paquetes cerrados cargados todavía.</div>';
+    if (resVista.cerradosUnificados.length === 0) {
+      cerradosWrap.innerHTML = `<div style="text-align:center; color:#6b7280; padding:12px;">${hayFiltro ? 'No hay paquetes cerrados para el taller filtrado.' : 'No hay paquetes cerrados cargados todavía.'}</div>`;
     } else {
-      const filasCerr = res.cerradosUnificados.map(c => {
+      const filasCerr = resVista.cerradosUnificados.map(c => {
         const paqStr = Number.isInteger(c.paquetes) ? c.paquetes : c.paquetes.toFixed(2);
         return `<tr>
           <td><strong>${escapeHtml(codAud + '/' + c.taller)}</strong></td>
@@ -1034,9 +1051,9 @@ function devRender() {
         </tr>`;
       }).join('');
 
-      const paqTotStr = Number.isInteger(res.totalPaquetesCerrados)
-        ? res.totalPaquetesCerrados
-        : res.totalPaquetesCerrados.toFixed(2);
+      const paqTotStr = Number.isInteger(resVista.totalPaquetesCerrados)
+        ? resVista.totalPaquetesCerrados
+        : resVista.totalPaquetesCerrados.toFixed(2);
 
       cerradosWrap.innerHTML = `
         <table class="dev-table">
@@ -1055,20 +1072,20 @@ function devRender() {
             <tr class="dev-row-subtotal">
               <td colspan="4"><strong>TOTAL PAQUETES CERRADOS</strong></td>
               <td class="num"><strong>${paqTotStr}</strong></td>
-              <td class="num"><strong>${devFormatearEntero(res.totalObleasCerradas)}</strong></td>
+              <td class="num"><strong>${devFormatearEntero(resVista.totalObleasCerradas)}</strong></td>
             </tr>
           </tbody>
         </table>`;
     }
   }
 
-  // 2b. Apartado de Paquetes Abiertos (Sobrantes a contar)
+  // 2b. Apartado de Paquetes Abiertos (Sobrantes a contar, respeta filtro por taller)
   const abiertosWrap = document.getElementById('devAbiertosWrap');
   if (abiertosWrap) {
-    if (res.abiertosItems.length === 0) {
-      abiertosWrap.innerHTML = '<div style="text-align:center; color:#6b7280; padding:12px;">No hay paquetes abiertos cargados todavía.</div>';
+    if (resVista.abiertosItems.length === 0) {
+      abiertosWrap.innerHTML = `<div style="text-align:center; color:#6b7280; padding:12px;">${hayFiltro ? 'No hay paquetes abiertos para el taller filtrado.' : 'No hay paquetes abiertos cargados todavía.'}</div>`;
     } else {
-      const filasAb = res.abiertosItems.map(a => `
+      const filasAb = resVista.abiertosItems.map(a => `
         <tr>
           <td><strong>${escapeHtml(codAud + '/' + a.taller)}</strong></td>
           <td>${escapeHtml(devEtiquetaCategoria(a.categoria, a.serie, a.convenioProv))}</td>
@@ -1089,19 +1106,19 @@ function devRender() {
           <tbody>
             ${filasAb}
             <tr class="dev-row-subtotal">
-              <td colspan="3"><strong>TOTAL PAQUETES ABIERTOS (${res.totalPaquetesAbiertos} ${res.totalPaquetesAbiertos === 1 ? 'paquete' : 'paquetes'})</strong></td>
-              <td class="num"><strong>${devFormatearEntero(res.totalObleasAbiertas)} obleas</strong></td>
+              <td colspan="3"><strong>TOTAL PAQUETES ABIERTOS (${resVista.totalPaquetesAbiertos} ${resVista.totalPaquetesAbiertos === 1 ? 'paquete' : 'paquetes'})</strong></td>
+              <td class="num"><strong>${devFormatearEntero(resVista.totalObleasAbiertas)} obleas</strong></td>
             </tr>
           </tbody>
         </table>`;
     }
   }
 
-  // 3. Vista Previa del Anexo (Rangos unificados exactos al Excel)
+  // 3. Vista Previa del Anexo (Rangos unificados, respeta filtro por taller; el Excel siempre exporta todos)
   const anexoWrap = document.getElementById('devAnexoWrap');
   if (anexoWrap) {
-    if (res.unificados.length === 0) {
-      anexoWrap.innerHTML = '<div style="text-align:center; color:#6b7280; padding:14px;">Cargá paquetes arriba para ver el Anexo unificado.</div>';
+    if (resVista.unificados.length === 0) {
+      anexoWrap.innerHTML = `<div style="text-align:center; color:#6b7280; padding:14px;">${hayFiltro ? 'No hay paquetes cargados para el taller filtrado.' : 'Cargá paquetes arriba para ver el Anexo unificado.'}</div>`;
     } else {
       const renderBloque = (rows, labelTotal, totalVal) => {
         const htmlRows = rows.map(r => `
@@ -1120,10 +1137,15 @@ function devRender() {
           </tr>`;
       };
 
+      const avisoFiltro = hayFiltro
+        ? `<div style="font-size:0.8rem; color:#1e40af; margin-top:4px;">Vista filtrada: ${escapeHtml(devNombreTaller(devFiltroTallerActual))} (al exportar a Excel se incluyen todos los talleres)</div>`
+        : '';
+
       anexoWrap.innerHTML = `
         <div class="dev-anexo-titulo">
           <div><strong>ANEXO</strong></div>
           <div><strong>AUDITORÍA ${escapeHtml(codAud)} - CANJE OBLEAS Y CERTIFICADOS AÑO ${escapeHtml(anio)} A LOS TRT POR ESTAR FUERA DE VIGENCIA</strong></div>
+          ${avisoFiltro}
         </div>
         <table class="dev-table">
           <thead>
@@ -1136,12 +1158,12 @@ function devRender() {
             </tr>
           </thead>
           <tbody>
-            ${renderBloque(res.porCat.Mercosur, 'TOTAL MERCOSUR', res.totMercosur)}
-            ${renderBloque(res.porCat.UP, 'TOTAL UNIDADES PARTICULARES', res.totUP)}
-            ${renderBloque(res.porCat.VTJL, 'TOTAL VTJL', res.totVTJL)}
+            ${renderBloque(resVista.porCat.Mercosur, 'TOTAL MERCOSUR', resVista.totMercosur)}
+            ${renderBloque(resVista.porCat.UP, 'TOTAL UNIDADES PARTICULARES', resVista.totUP)}
+            ${renderBloque(resVista.porCat.VTJL, 'TOTAL VTJL', resVista.totVTJL)}
             <tr class="dev-row-grandtotal">
               <td colspan="4"><strong>TOTAL OBLEAS CANJEADAS</strong></td>
-              <td class="num"><strong>${devFormatearEntero(res.totGeneral)}</strong></td>
+              <td class="num"><strong>${devFormatearEntero(resVista.totGeneral)}</strong></td>
             </tr>
           </tbody>
         </table>`;

@@ -391,17 +391,26 @@
       </div>
 
       <div class="card">
-        <h2>3. Paquetes Abiertos (Sobrantes a contar)</h2>
+        <div class="card-header-row">
+          <h2>3. Paquetes Abiertos (Sobrantes a contar)</h2>
+          <select id="devFiltroTallerAbiertos" class="dev-filtro-select" data-dev-filtro onchange="devCambiarFiltroTaller(this.value)" title="Filtrar por taller"></select>
+        </div>
         <div class="table-wrap" id="devAbiertosWrap"></div>
       </div>
 
       <div class="card">
-        <h2>4. Paquetes Cerrados (x50) y sus Rangos</h2>
+        <div class="card-header-row">
+          <h2>4. Paquetes Cerrados (x50) y sus Rangos</h2>
+          <select id="devFiltroTallerCerrados" class="dev-filtro-select" data-dev-filtro onchange="devCambiarFiltroTaller(this.value)" title="Filtrar por taller"></select>
+        </div>
         <div class="table-wrap" id="devCerradosWrap"></div>
       </div>
 
       <div class="card">
-        <h2>5. Vista Previa del Anexo (Rangos Contiguos Unificados)</h2>
+        <div class="card-header-row">
+          <h2>5. Vista Previa del Anexo (Rangos Contiguos Unificados)</h2>
+          <select id="devFiltroTallerAnexo" class="dev-filtro-select" data-dev-filtro onchange="devCambiarFiltroTaller(this.value)" title="Filtrar por taller"></select>
+        </div>
         <div class="table-wrap" id="devAnexoWrap"></div>
       </div>
 
@@ -409,7 +418,7 @@
         <div class="card-header-row">
           <h2>6. Detalle de Paquetes Cargados (Editar / Eliminar)</h2>
           <div class="card-header-actions">
-            <select id="devFiltroTaller" class="dev-filtro-select" onchange="devCambiarFiltroTaller()" title="Filtrar por taller"></select>
+            <select id="devFiltroTaller" class="dev-filtro-select" data-dev-filtro onchange="devCambiarFiltroTaller(this.value)" title="Filtrar por taller"></select>
             <button type="button" id="devBtnEliminarSeleccion" class="btn-danger btn-small" onclick="devEliminarSeleccionados()" disabled>Eliminar seleccionados (0)</button>
             <button type="button" class="btn-secondary btn-small" onclick="devBorrarTodo()">Borrar todo</button>
           </div>
