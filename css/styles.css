@@ -820,6 +820,23 @@ table.dev-table input[type="checkbox"] {
   gap: 8px;
 }
 
+.dev-excl-toggle-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.dev-btn-excl-on {
+  background: #15803d !important;
+  color: #fff !important;
+}
+
+.dev-btn-excl-on:hover {
+  background: #166534 !important;
+}
+
 .dev-excl-row {
   display: grid;
   grid-template-columns: 82px 95px 1fr 1fr;

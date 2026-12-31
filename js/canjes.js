@@ -26,6 +26,7 @@ const DEV_DEFAULT = {
   talleresCustom: [],
   talleresOcultos: [],
   talleresFinalizados: [],
+  exclusionesActivas: false,
   exclusiones: JSON.parse(JSON.stringify(DEV_DEFAULT_EXCLUSIONES)),
   items: []
 };
@@ -349,16 +350,40 @@ function devContarExclusionesActivas() {
   return activas;
 }
 
+function devAlternarExclusionesActivas() {
+  devState.exclusionesActivas = !devState.exclusionesActivas;
+  devGuardar();
+  devActualizarBotonExclusiones();
+  devActualizarPreviewCantidad();
+}
+
 function devActualizarBotonExclusiones() {
   const btn = document.getElementById('btnToggleExclusiones');
-  if (!btn) return;
+  const btnEstado = document.getElementById('devBtnToggleExclEstado');
+  const activas = !!devState.exclusionesActivas;
   const n = devContarExclusionesActivas();
-  if (n > 0) {
-    btn.textContent = `⚙ Excluir rangos por categoría (${n} ${n === 1 ? 'activo' : 'activos'})`;
-    btn.classList.add('activo-excl');
-  } else {
-    btn.textContent = '⚙ Excluir rangos por categoría (opcional)';
-    btn.classList.remove('activo-excl');
+
+  if (btnEstado) {
+    if (activas) {
+      btnEstado.textContent = '✅ Exclusiones: ACTIVADAS (clic para desactivar)';
+      btnEstado.classList.add('dev-btn-excl-on');
+    } else {
+      btnEstado.textContent = '⏸ Exclusiones: DESACTIVADAS (clic para activar)';
+      btnEstado.classList.remove('dev-btn-excl-on');
+    }
+  }
+
+  if (btn) {
+    if (activas && n > 0) {
+      btn.textContent = `⚙ Excluir rangos por categoría (ACTIVO: ${n})`;
+      btn.classList.add('activo-excl');
+    } else if (activas) {
+      btn.textContent = '⚙ Excluir rangos por categoría (ACTIVO — sin rangos)';
+      btn.classList.add('activo-excl');
+    } else {
+      btn.textContent = '⚙ Excluir rangos por categoría (opcional)';
+      btn.classList.remove('activo-excl');
+    }
   }
 }
 
@@ -402,6 +427,7 @@ function devLimpiarExclusiones() {
 }
 
 function devVerificarExclusion(categoria, serie, desde, hasta) {
+  if (!devState.exclusionesActivas) return { excluido: false };
   const excl = devState.exclusiones && devState.exclusiones[categoria];
   if (!excl) return { excluido: false };
 
