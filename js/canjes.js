@@ -13,6 +13,12 @@ const DEV_TALLERES_BASE = [
 
 const DEV_CAT_ORDEN = { Mercosur: 1, UP: 2, VTJL: 3 };
 
+const DEV_DEFAULT_EXCLUSIONES = {
+  Mercosur: { serie: '', desde: '', hasta: '' },
+  UP: { serie: '', desde: '', hasta: '' },
+  VTJL: { serie: '', desde: '', hasta: '' }
+};
+
 const DEV_DEFAULT = {
   codAuditoria: '120',
   anio: String(new Date().getFullYear()),
@@ -20,6 +26,7 @@ const DEV_DEFAULT = {
   talleresCustom: [],
   talleresOcultos: [],
   talleresFinalizados: [],
+  exclusiones: JSON.parse(JSON.stringify(DEV_DEFAULT_EXCLUSIONES)),
   items: []
 };
 
@@ -34,6 +41,22 @@ function devGenerarId() {
   return 'dev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
 }
 
+function devNormalizarExclusiones(raw) {
+  const res = JSON.parse(JSON.stringify(DEV_DEFAULT_EXCLUSIONES));
+  if (raw && typeof raw === 'object') {
+    ['Mercosur', 'UP', 'VTJL'].forEach(cat => {
+      if (raw[cat] && typeof raw[cat] === 'object') {
+        res[cat] = {
+          serie: String(raw[cat].serie || '').trim().toUpperCase(),
+          desde: raw[cat].desde !== undefined && raw[cat].desde !== null ? String(raw[cat].desde).trim() : '',
+          hasta: raw[cat].hasta !== undefined && raw[cat].hasta !== null ? String(raw[cat].hasta).trim() : ''
+        };
+      }
+    });
+  }
+  return res;
+}
+
 function devCargar() {
   try {
     const raw = localStorage.getItem(DEV_STORAGE_KEY);
@@ -43,6 +66,7 @@ function devCargar() {
       if (!Array.isArray(parsed.talleresCustom)) parsed.talleresCustom = [];
       if (!Array.isArray(parsed.talleresOcultos)) parsed.talleresOcultos = [];
       if (!Array.isArray(parsed.talleresFinalizados)) parsed.talleresFinalizados = [];
+      parsed.exclusiones = devNormalizarExclusiones(parsed.exclusiones);
       return parsed;
     }
   } catch (e) {}
@@ -309,6 +333,106 @@ function devBuscarSolapamiento(taller, categoria, serie, convenioProv, desde, ha
   ) || null;
 }
 
+function devAlternarPanelExclusiones() {
+  const panel = document.getElementById('devPanelExclusiones');
+  if (!panel) return;
+  panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+}
+
+function devContarExclusionesActivas() {
+  const excl = devNormalizarExclusiones(devState.exclusiones);
+  let activas = 0;
+  ['Mercosur', 'UP', 'VTJL'].forEach(cat => {
+    const r = excl[cat];
+    if (r.desde !== '' || r.hasta !== '') activas++;
+  });
+  return activas;
+}
+
+function devActualizarBotonExclusiones() {
+  const btn = document.getElementById('btnToggleExclusiones');
+  if (!btn) return;
+  const n = devContarExclusionesActivas();
+  if (n > 0) {
+    btn.textContent = `⚙ Excluir rangos por categoría (${n} ${n === 1 ? 'activo' : 'activos'})`;
+    btn.classList.add('activo-excl');
+  } else {
+    btn.textContent = '⚙ Excluir rangos por categoría (opcional)';
+    btn.classList.remove('activo-excl');
+  }
+}
+
+function devSincronizarExclusionesDOM() {
+  const excl = devNormalizarExclusiones(devState.exclusiones);
+  devState.exclusiones = excl;
+  ['Mercosur', 'UP', 'VTJL'].forEach(cat => {
+    const inpS = document.getElementById(`devExcl${cat}Serie`);
+    const inpD = document.getElementById(`devExcl${cat}Desde`);
+    const inpH = document.getElementById(`devExcl${cat}Hasta`);
+    if (inpS) inpS.value = excl[cat].serie;
+    if (inpD) inpD.value = excl[cat].desde;
+    if (inpH) inpH.value = excl[cat].hasta;
+  });
+  devActualizarBotonExclusiones();
+}
+
+function devGuardarExclusiones() {
+  const excl = devNormalizarExclusiones(devState.exclusiones);
+  ['Mercosur', 'UP', 'VTJL'].forEach(cat => {
+    const inpS = document.getElementById(`devExcl${cat}Serie`);
+    const inpD = document.getElementById(`devExcl${cat}Desde`);
+    const inpH = document.getElementById(`devExcl${cat}Hasta`);
+    excl[cat] = {
+      serie: inpS ? inpS.value.trim().toUpperCase() : '',
+      desde: inpD ? inpD.value.trim() : '',
+      hasta: inpH ? inpH.value.trim() : ''
+    };
+  });
+  devState.exclusiones = excl;
+  devGuardar();
+  devActualizarBotonExclusiones();
+  devActualizarPreviewCantidad();
+}
+
+function devLimpiarExclusiones() {
+  devState.exclusiones = JSON.parse(JSON.stringify(DEV_DEFAULT_EXCLUSIONES));
+  devGuardar();
+  devSincronizarExclusionesDOM();
+  devActualizarPreviewCantidad();
+}
+
+function devVerificarExclusion(categoria, serie, desde, hasta) {
+  const excl = devState.exclusiones && devState.exclusiones[categoria];
+  if (!excl) return { excluido: false };
+
+  const tieneD = String(excl.desde || '').trim() !== '';
+  const tieneH = String(excl.hasta || '').trim() !== '';
+  if (!tieneD && !tieneH) return { excluido: false };
+
+  const serieRegla = String(excl.serie || '').trim().toUpperCase();
+  const serieItem = String(serie || '').trim().toUpperCase();
+  if (serieRegla && serieRegla !== serieItem) return { excluido: false };
+
+  const min = tieneD ? parseInt(excl.desde, 10) : -Infinity;
+  const max = tieneH ? parseInt(excl.hasta, 10) : Infinity;
+  if ((tieneD && isNaN(min)) || (tieneH && isNaN(max))) return { excluido: false };
+
+  const lo = Math.min(min, max);
+  const hi = Math.max(min, max);
+
+  if (Number(hasta) >= lo && Number(desde) <= hi) {
+    const serieTxt = serieRegla ? ` serie ${serieRegla}` : '';
+    const rangoTxt = (tieneD && tieneH)
+      ? `del ${devFormatearEntero(lo)} al ${devFormatearEntero(hi)}`
+      : (tieneD ? `desde ${devFormatearEntero(lo)} en adelante` : `hasta ${devFormatearEntero(hi)}`);
+    return {
+      excluido: true,
+      motivo: `${categoria}${serieTxt} (${rangoTxt})`
+    };
+  }
+  return { excluido: false };
+}
+
 function devExportarRespaldoJson() {
   const codAud = devState.codAuditoria || '120';
   const anio = devState.anio || String(new Date().getFullYear());
@@ -352,6 +476,7 @@ function devImportarRespaldoJson(event) {
       if (!Array.isArray(devState.talleresCustom)) devState.talleresCustom = [];
       if (!Array.isArray(devState.talleresOcultos)) devState.talleresOcultos = [];
       if (!Array.isArray(devState.talleresFinalizados)) devState.talleresFinalizados = [];
+      devState.exclusiones = devNormalizarExclusiones(devState.exclusiones);
       devState.items = devState.items.map(it => Object.assign({ id: devGenerarId() }, it));
 
       devSeleccionados.clear();
@@ -360,6 +485,7 @@ function devImportarRespaldoJson(event) {
       devGuardar();
       devPoblarSelectsTalleres();
       devSincronizarConfig();
+      devSincronizarExclusionesDOM();
       devRender();
       alert(`✓ Respaldo importado correctamente (${devState.items.length} paquetes).`);
     } catch (err) {
@@ -520,6 +646,13 @@ function devActualizarPreviewCantidad() {
   const serie = document.getElementById('devSerie').value.trim().toUpperCase();
   const convenioProv = categoria === 'UP' && document.getElementById('devConvenio').value === 'provincial';
 
+  const checkExcl = devVerificarExclusion(categoria, serie, res.desde, res.hasta);
+  if (checkExcl.excluido) {
+    info.style.color = '#dc2626';
+    info.textContent = `⛔ Excluido por tu filtro activo: ${checkExcl.motivo}.`;
+    return;
+  }
+
   if (serie) {
     const solapa = devBuscarSolapamiento(taller, categoria, serie, convenioProv, res.desde, res.hasta, devEditandoId);
     if (solapa) {
@@ -568,6 +701,12 @@ function devGuardarItem(e) {
   const res = devResolverRangoManual(desdeRaw, hastaRaw, sobranRaw);
   if (!res.ok) {
     alert(res.error || 'Completá "Desde" y "Hasta" (o "Hasta" y "¿Cuántas sobran?").');
+    return;
+  }
+
+  const checkExcl = devVerificarExclusion(categoria, serie, res.desde, res.hasta);
+  if (checkExcl.excluido) {
+    alert(`Este rango (${devFormatearEntero(res.desde)} - ${devFormatearEntero(res.hasta)}) está excluido por tu filtro activo: ${checkExcl.motivo}. Si querés cargarlo igual, limpiá o modificá la exclusión.`);
     return;
   }
 
@@ -754,6 +893,7 @@ function devImportarDesdeTexto() {
   const lineas = texto.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   let agregados = 0;
   let ignorados = 0;
+  let excluidosPorRango = 0;
   let rangosInvalidos = 0;
   let solapados = 0;
 
@@ -824,6 +964,10 @@ function devImportarDesdeTexto() {
     const convenioProv = categoria === 'UP' && (convenioRaw.includes('prov') || cols[0].toLowerCase().includes('prov'));
 
     analisis.segmentos.forEach(seg => {
+      if (devVerificarExclusion(categoria, serie, seg.desde, seg.hasta).excluido) {
+        excluidosPorRango++;
+        return;
+      }
       const solapa = devBuscarSolapamiento(taller, categoria, serie, convenioProv, seg.desde, seg.hasta, null);
       if (solapa) {
         solapados++;
@@ -848,6 +992,7 @@ function devImportarDesdeTexto() {
 
   const detalles = [];
   if (ignorados > 0) detalles.push(`ignorados Fuera de Stock / 0 libres: ${ignorados}`);
+  if (excluidosPorRango > 0) detalles.push(`excluidos por rango: ${excluidosPorRango}`);
   if (solapados > 0) detalles.push(`duplicados/solapados omitidos: ${solapados}`);
   if (rangosInvalidos > 0) detalles.push(`rechazados por rango fuera de bloques de 50: ${rangosInvalidos}`);
   const extra = detalles.length ? ` (${detalles.join(' | ')})` : '';
@@ -1577,5 +1722,6 @@ function devImprimirChecklist() {
 
 devPoblarSelectsTalleres();
 devSincronizarConfig();
+devSincronizarExclusionesDOM();
 devActualizarCamposFormulario();
 devRender();

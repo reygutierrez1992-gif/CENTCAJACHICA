@@ -814,6 +814,39 @@ table.dev-table input[type="checkbox"] {
   box-shadow: 0 0 0 2px #1a56db;
 }
 
+.dev-excl-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dev-excl-row {
+  display: grid;
+  grid-template-columns: 82px 95px 1fr 1fr;
+  gap: 6px;
+  align-items: center;
+}
+
+.dev-excl-cat {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.btn-leyenda-toggle.activo-excl {
+  color: #b45309;
+  font-weight: 700;
+}
+
+@media (max-width: 560px) {
+  .dev-excl-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .dev-excl-cat {
+    grid-column: 1 / -1;
+  }
+}
+
 .dev-btn-icon {
   background: transparent;
   padding: 3px 7px;
