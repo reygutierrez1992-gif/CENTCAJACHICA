@@ -378,8 +378,12 @@
         <div class="leyenda-toggle-wrap" style="margin-top:14px;">
           <button type="button" id="btnToggleExclusiones" class="btn-leyenda-toggle" onclick="devAlternarPanelExclusiones()">⚙ Excluir rangos por categoría (opcional)</button>
           <div id="devPanelExclusiones" class="leyenda-panel" style="display:none;">
+            <div class="dev-excl-toggle-bar">
+              <button type="button" id="devBtnToggleExclEstado" class="btn-secondary btn-small" onclick="devAlternarExclusionesActivas()">⏸ Exclusiones: DESACTIVADAS (clic para activar)</button>
+              <button type="button" class="btn-secondary btn-small" onclick="devLimpiarExclusiones()">Limpiar campos</button>
+            </div>
             <div style="font-size:0.8rem; color:#4b5563; margin-bottom:8px;">
-              Los rangos configurados acá se ignoran automáticamente al <strong>pegar del sistema</strong> y se bloquean en la <strong>carga manual</strong>. <strong>Desde</strong> y <strong>Hasta</strong> son independientes (solo <em>Desde</em> excluye todo desde ese número en adelante; solo <em>Hasta</em> excluye todo hasta ese número).
+              Cuando está <strong>ACTIVADO</strong>, los rangos configurados acá se ignoran automáticamente al <strong>pegar del sistema</strong> y se bloquean en la <strong>carga manual</strong>. <strong>Desde</strong> y <strong>Hasta</strong> son independientes.
             </div>
             <div class="dev-excl-grid">
               <div class="dev-excl-row">
@@ -400,9 +404,6 @@
                 <input type="number" id="devExclVTJLDesde" min="1" step="1" placeholder="Desde (opc.)" oninput="devGuardarExclusiones()" />
                 <input type="number" id="devExclVTJLHasta" min="1" step="1" placeholder="Hasta (opc.)" oninput="devGuardarExclusiones()" />
               </div>
-            </div>
-            <div class="actions" style="margin-top:8px;">
-              <button type="button" class="btn-secondary btn-small" onclick="devLimpiarExclusiones()">Limpiar exclusiones</button>
             </div>
           </div>
         </div>
